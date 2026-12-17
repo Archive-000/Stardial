@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { splitsRouter } from "./splits.js";
 import { requestIdMiddleware } from "../middleware/request-id.js";
 import { errorHandler, notFoundHandler } from "../middleware/error.js";
+import { RATE_LIMIT_POLICIES, writeLimiter } from "../middleware/rate-limit.js";
 import { getCached, invalidateCacheByPrefix, setCached } from "../services/stellar.js";
 import { setDataSourceForTests } from "../services/database.js";
 import type { DataSource } from "typeorm";
@@ -1661,5 +1662,33 @@ describe("POST /splits idempotency (Issue #888)", () => {
     await request(app).post("/splits").send(payload).expect(200);
 
     expect(prepareTransactionMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("split mutation rate limiting", () => {
+  it("includes Retry-After when a split mutation is rate limited", async () => {
+    const app = express();
+    app.use(express.json());
+    app.use(requestIdMiddleware);
+    app.use("/splits", writeLimiter);
+    app.use("/splits", splitsRouter);
+    app.use(notFoundHandler);
+    app.use(errorHandler);
+
+    for (let count = 0; count < RATE_LIMIT_POLICIES.write.limit; count++) {
+      await request(app).post("/splits/project_1/lock").send({});
+    }
+
+    const response = await request(app)
+      .post("/splits/project_1/lock")
+      .send({})
+      .expect(429);
+
+    expect(response.headers["retry-after"]).toMatch(/^\d+$/);
+    expect(response.body).toMatchObject({
+      error: "rate_limited",
+      code: "RATE_LIMITED",
+      retryAfter: response.headers["retry-after"],
+    });
   });
 });

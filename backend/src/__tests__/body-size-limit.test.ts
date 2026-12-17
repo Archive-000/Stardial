@@ -58,8 +58,13 @@ describe("Request Body Size Limit (Issue #840)", () => {
       .set("Content-Type", "application/json");
 
     expect(res.status).toBe(413);
-    // Express's built-in body parser error should be a JSON response
-    expect(res.body).toBeDefined();
+    expect(res.body).toMatchObject({
+      error: "payload_too_large",
+      code: "PAYLOAD_TOO_LARGE",
+      message: "Request body exceeds the maximum allowed size (1 MB).",
+      details: {},
+    });
+    expect(res.body.requestId).toBe(res.headers["x-request-id"]);
   });
 
   it("includes a correlation ID (requestId) in 413 rejection response", async () => {

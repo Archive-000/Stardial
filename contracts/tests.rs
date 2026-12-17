@@ -5279,3 +5279,41 @@ fn test_allowlist_persistence_across_ledger_advance() {
     assert!(client.is_token_allowed(&token2));
     assert!(client.is_token_allowed(&token3));
 }
+
+// ============================================================
+//  CT-041: get_allowed_tokens WITH EMPTY ALLOWLIST
+// ============================================================
+
+#[test]
+fn test_get_allowed_tokens_empty_allowlist_returns_empty_vector() {
+    let (env, _admin, _token) = create_test_env();
+    let contract_id = env.register_contract(None, StardialContract);
+    let client = StardialContractClient::new(&env, &contract_id);
+
+    let tokens = client.get_allowed_tokens(&0, &10);
+    assert_eq!(tokens.len(), 0);
+    assert_eq!(client.get_allowed_token_count(), 0);
+}
+
+// ============================================================
+//  CT-042: get_allowed_tokens PAGINATION BEYOND THE END
+// ============================================================
+
+#[test]
+fn test_get_allowed_tokens_beyond_end_returns_empty_vector() {
+    let (env, _admin, _token) = create_test_env();
+    let contract_id = env.register_contract(None, StardialContract);
+    let client = StardialContractClient::new(&env, &contract_id);
+
+    let admin = Address::generate(&env);
+    client.set_admin(&admin);
+
+    let token_a = Address::generate(&env);
+    let token_b = Address::generate(&env);
+    client.allow_token(&admin, &token_a);
+    client.allow_token(&admin, &token_b);
+
+    assert_eq!(client.get_allowed_tokens(&0, &2).len(), 2);
+    assert_eq!(client.get_allowed_tokens(&2, &10).len(), 0);
+    assert_eq!(client.get_allowed_tokens(&5, &1).len(), 0);
+}

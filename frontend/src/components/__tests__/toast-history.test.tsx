@@ -125,6 +125,37 @@ describe("persistent failure history", () => {
     expect(window.localStorage.getItem(TOAST_HISTORY_STORAGE_KEY)).toBeNull();
   });
 
+  it("clears every entry at once, from the panel, from storage and across a reload", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderProvider();
+
+    await user.click(screen.getByRole("button", { name: "raise failure" }));
+    await user.click(screen.getByRole("button", { name: "raise failure" }));
+    await user.click(screen.getByRole("button", { name: "raise failure" }));
+    expect(historyTrigger()).toHaveTextContent("Failure history (3)");
+
+    await user.click(historyTrigger()!);
+    const region = screen.getByRole("region", {
+      name: /recent transaction failures/i,
+    });
+    expect(within(region).getAllByTestId("toast-history-entry")).toHaveLength(3);
+
+    await user.click(within(region).getByRole("button", { name: "Clear" }));
+
+    // Not just the latest entry: the whole list, the panel and the stored copy go.
+    expect(screen.queryAllByTestId("toast-history-entry")).toHaveLength(0);
+    expect(
+      screen.queryByRole("region", { name: /recent transaction failures/i }),
+    ).toBeNull();
+    expect(historyTrigger()).toBeNull();
+    expect(window.localStorage.getItem(TOAST_HISTORY_STORAGE_KEY)).toBeNull();
+
+    // A reload (remount) must not bring any of them back.
+    unmount();
+    renderProvider();
+    await waitFor(() => expect(historyTrigger()).toBeNull());
+  });
+
   it("keeps the trigger collapsed until the user opens it", async () => {
     const user = userEvent.setup();
     renderProvider();

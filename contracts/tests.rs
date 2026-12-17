@@ -5281,6 +5281,57 @@ fn test_allowlist_persistence_across_ledger_advance() {
 }
 
 // ============================================================
+//  CT-033: collaborator_claimed EVENT TOPIC AND DATA LAYOUT
+// ============================================================
+
+#[test]
+fn test_claim_event_topic_and_data_layout() {
+    let (env, _admin, token) = create_test_env();
+    let contract_id = env.register_contract(None, StardialContract);
+    let client = StardialContractClient::new(&env, &contract_id);
+
+    let owner = Address::generate(&env);
+    let alice = Address::generate(&env);
+    let bob = Address::generate(&env);
+    let collabs = make_collaborators(
+        &env,
+        Vec::from_slice(&env, &[alice.clone(), bob]),
+        Vec::from_slice(&env, &[6000u32, 4000u32]),
+    );
+
+    let project_id = Symbol::new(&env, "ct033_claim");
+    client.create_project(
+        &owner,
+        &project_id,
+        &String::from_str(&env, "Claim Layout"),
+        &String::from_str(&env, "music"),
+        &token,
+        &collabs,
+    );
+
+    deposit_to_project(&env, &client, &token, &project_id, &owner, 10_000_000);
+    client.claim(&project_id, &alice);
+
+    let all_events = env.events().all();
+    let expected_claim_event = (
+        contract_id.clone(),
+        vec![
+            &env,
+            Symbol::new(&env, "collaborator_claimed").into_val(&env),
+            project_id.clone().into_val(&env),
+        ],
+        (alice, 6_000_000i128, 0u32).into_val(&env),
+    );
+
+    assert!(all_events.contains(expected_claim_event));
+}
+
+// ============================================================
+//  CT-034: metadata_updated EVENT LAYOUT
+// ============================================================
+
+#[test]
+fn test_metadata_update_event_layout() {
 //  CT-039: list_project_summaries WITH EMPTY PROJECT LIST
 // ============================================================
 
@@ -5318,6 +5369,11 @@ fn test_payment_sent_event_topic_and_data_layout() {
         Vec::from_slice(&env, &[5000u32, 5000u32]),
     );
 
+    let project_id = Symbol::new(&env, "ct034_meta");
+    client.create_project(
+        &owner,
+        &project_id,
+        &String::from_str(&env, "Old Title"),
     for i in 0..5u32 {
         let id_str = std::format!("ct040_p{i}");
         let project_id = Symbol::new(&env, &id_str);
@@ -5376,6 +5432,25 @@ fn test_payment_sent_event_topic_and_data_layout() {
         &collabs,
     );
 
+    client.update_project_metadata(
+        &project_id,
+        &owner,
+        &String::from_str(&env, "New Title"),
+        &String::from_str(&env, "film"),
+    );
+
+    let all_events = env.events().all();
+    let expected_metadata_event = (
+        contract_id.clone(),
+        vec![
+            &env,
+            Symbol::new(&env, "metadata_updated").into_val(&env),
+            project_id.clone().into_val(&env),
+        ],
+        project_id.into_val(&env),
+    );
+
+    assert!(all_events.contains(expected_metadata_event));
     deposit_to_project(&env, &client, &token, &project_id, &owner, 10_000_000);
     client.distribute(&project_id);
 

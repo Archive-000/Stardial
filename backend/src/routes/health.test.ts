@@ -32,6 +32,7 @@ import { getDataSource } from "../services/database.js";
 import { checkSorobanReachability } from "../services/stellar.js";
 import { getServiceHealth } from "../services/EventListenerService.js";
 import { getEnvDiagnostics } from "../config/env.js";
+import { API_SEMANTIC_VERSION } from "../middleware/api-version.js";
 import { requestIdMiddleware } from "../middleware/request-id.js";
 import { errorHandler } from "../middleware/error.js";
 import {
@@ -576,5 +577,34 @@ describe("GET /health/ready - unprobed dependencies are 'unknown', not 'down' (I
     // the generic scheme://user:pass@host scrub can catch it.
     expect(serialized).not.toContain("sup3rSecretPW");
     expect(serialized).toContain("[REDACTED]");
+  });
+});
+
+// ─── API-004: health payload must include the configured API version ───────
+
+describe("GET /health/ready - apiVersion field (API-004)", () => {
+  beforeEach(() => {
+    markStartupComplete();
+    vi.mocked(getEnvDiagnostics).mockReturnValue({ ok: true });
+    vi.mocked(getServiceHealth).mockReturnValue({
+      status: "healthy",
+      lastSuccessfulPoll: new Date().toISOString(),
+      consecutiveErrors: 0,
+    });
+  });
+
+  afterEach(() => {
+    resetStartupComplete();
+    vi.resetAllMocks();
+  });
+
+  it("includes apiVersion equal to the configured API_SEMANTIC_VERSION", async () => {
+    mockFastDb();
+    mockFastRpc();
+
+    const res = await request(app).get("/health/ready");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveProperty("apiVersion", API_SEMANTIC_VERSION);
   });
 });

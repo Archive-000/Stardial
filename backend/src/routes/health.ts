@@ -5,6 +5,7 @@ import { getDataSource } from "../services/database.js";
 import { checkSorobanReachability } from "../services/stellar.js";
 import { getServiceHealth } from "../services/EventListenerService.js";
 import { deprecationHeaders } from "../middleware/deprecation.js";
+import { API_SEMANTIC_VERSION } from "../middleware/api-version.js";
 
 export const healthRouter = Router();
 
@@ -414,6 +415,7 @@ async function handleReadiness(_req: unknown, res: Response, _next: NextFunction
   res.json({
     status: anyDegraded ? "degraded" : "ready",
     version: SERVICE_VERSION,
+    apiVersion: API_SEMANTIC_VERSION,
     components: { ...components, eventListener },
     // Issue #1281: every 503 body above carries a requestId, but the 200
     // bodies did not — so a `degraded` response pasted into an incident

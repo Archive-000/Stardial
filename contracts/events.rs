@@ -921,25 +921,23 @@ mod event_snapshot_tests {
 }
 
 #[cfg(test)]
-mod payment_debug_assertion_tests {
-    use super::PaymentSent;
-    use soroban_sdk::{testutils::Address as _, Address, Env, Symbol};
+mod debug_assertion_tests {
+    use super::DistributionComplete;
+    use soroban_sdk::{Env, Symbol};
 
     #[test]
-    #[should_panic(expected = "PaymentSent: amount must be positive")]
-    fn payment_sent_rejects_zero_amount() {
+    #[should_panic(expected = "DistributionComplete: round is 1-based")]
+    fn distribution_complete_rejects_zero_round() {
         let env = Env::default();
-        let project_id = Symbol::new(&env, "debug_zero");
-        let recipient = Address::generate(&env);
-        let _ = PaymentSent::new(project_id, recipient, 0);
+        let project_id = Symbol::new(&env, "debug_round");
+        let _ = DistributionComplete::new(project_id, 0, 100);
     }
 
     #[test]
-    #[should_panic(expected = "PaymentSent: amount must be positive")]
-    fn payment_sent_rejects_negative_amount() {
+    #[should_panic(expected = "DistributionComplete: total must be non-negative")]
+    fn distribution_complete_rejects_negative_total() {
         let env = Env::default();
-        let project_id = Symbol::new(&env, "debug_negative");
-        let recipient = Address::generate(&env);
-        let _ = PaymentSent::new(project_id, recipient, -1);
+        let project_id = Symbol::new(&env, "debug_total");
+        let _ = DistributionComplete::new(project_id, 1, -1);
     }
 }

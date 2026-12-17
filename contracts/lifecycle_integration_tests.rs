@@ -439,6 +439,21 @@ fn missing_project_operations_mid_lifecycle_leave_existing_projects_untouched() 
 /// CT-038: 101 project IDs split across the expected two buckets.
 #[test]
 fn migrate_flat_to_buckets_with_101_ids_splits_across_two_buckets() {
+// Bucket index migration boundaries
+// -----------------------------------------------------------------------------
+
+fn seed_flat_ids(env: &Env, contract_id: &Address, ids: &Vec<Symbol>) {
+    env.as_contract(contract_id, || {
+        env.storage().persistent().set(&DataKey::ProjectIds, ids);
+        env.storage()
+            .persistent()
+            .set(&DataKey::ProjectIdsBucketCount, &0u32);
+    });
+}
+
+/// CT-036: migrating one project ID creates one bucket and preserves the ID.
+#[test]
+fn migrate_flat_to_buckets_with_one_id_preserves_project_id() {
     let env = Env::default();
     env.mock_all_auths();
 
@@ -464,6 +479,52 @@ fn migrate_flat_to_buckets_with_101_ids_splits_across_two_buckets() {
 
     let migrated = client.get_project_ids(&0, &200);
     assert_eq!(migrated.len(), 101);
+    ids.push_back(Symbol::new(&env, "bucket_one"));
+    seed_flat_ids(&env, &contract_id, &ids);
+
+    client.migrate_flat_to_buckets(&admin);
+
+    assert_eq!(client.get_project_ids(&0, &10), ids);
+    env.as_contract(&contract_id, || {
+        let bucket_count: u32 = env
+            .storage()
+            .persistent()
+            .get(&DataKey::ProjectIdsBucketCount)
+            .unwrap();
+        assert_eq!(bucket_count, 1, "one ID must create one bucket");
+
+        let bucket: Vec<Symbol> = env
+            .storage()
+            .persistent()
+            .get(&DataKey::ProjectIdsBucket(0))
+            .unwrap();
+        assert_eq!(bucket.len(), 1);
+        assert_eq!(bucket.get(0).unwrap(), ids.get(0).unwrap());
+    });
+}
+
+/// CT-037: exactly 100 project IDs fit in a single bucket.
+#[test]
+fn migrate_flat_to_buckets_with_exactly_100_ids_fits_one_bucket() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let contract_id = env.register_contract(None, StardialContract);
+    let client = StardialContractClient::new(&env, &contract_id);
+    let admin = Address::generate(&env);
+    client.set_admin(&admin);
+
+    let mut ids = Vec::new(&env);
+    for i in 0..100u32 {
+        let id_str = std::format!("bucket_{i}");
+        ids.push_back(Symbol::new(&env, &id_str));
+    }
+    seed_flat_ids(&env, &contract_id, &ids);
+
+    client.migrate_flat_to_buckets(&admin);
+
+    let migrated = client.get_project_ids(&0, &100);
+    assert_eq!(migrated.len(), 100);
     assert_eq!(migrated, ids);
 
     env.as_contract(&contract_id, || {
@@ -472,9 +533,9 @@ fn migrate_flat_to_buckets_with_101_ids_splits_across_two_buckets() {
             .persistent()
             .get(&DataKey::ProjectIdsBucketCount)
             .unwrap();
-        assert_eq!(bucket_count, 2, "101 IDs must span two buckets");
+        assert_eq!(bucket_count, 1, "100 IDs must fit in one bucket");
 
-        let first: Vec<Symbol> = env
+        let bucket: Vec<Symbol> = env
             .storage()
             .persistent()
             .get(&DataKey::ProjectIdsBucket(0))
@@ -486,5 +547,6 @@ fn migrate_flat_to_buckets_with_101_ids_splits_across_two_buckets() {
             .unwrap();
         assert_eq!(first.len(), 100);
         assert_eq!(second.len(), 1);
+        assert_eq!(bucket.len(), 100);
     });
 }

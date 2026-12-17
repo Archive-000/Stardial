@@ -5300,6 +5300,11 @@ fn test_list_project_summaries_empty_project_list() {
 
 #[test]
 fn test_list_project_summaries_pagination_boundaries() {
+//  CT-032: payment_sent EVENT TOPIC AND DATA LAYOUT
+// ============================================================
+
+#[test]
+fn test_payment_sent_event_topic_and_data_layout() {
     let (env, _admin, token) = create_test_env();
     let contract_id = env.register_contract(None, StardialContract);
     let client = StardialContractClient::new(&env, &contract_id);
@@ -5357,4 +5362,33 @@ fn test_list_project_summaries_pagination_boundaries() {
 
     assert_eq!(client.list_project_summaries(&5, &2).len(), 0);
     assert_eq!(client.list_project_summaries(&0, &0).len(), 0);
+        Vec::from_slice(&env, &[alice.clone(), bob]),
+        Vec::from_slice(&env, &[6000u32, 4000u32]),
+    );
+
+    let project_id = Symbol::new(&env, "ct032_payment");
+    client.create_project(
+        &owner,
+        &project_id,
+        &String::from_str(&env, "Payment Layout"),
+        &String::from_str(&env, "music"),
+        &token,
+        &collabs,
+    );
+
+    deposit_to_project(&env, &client, &token, &project_id, &owner, 10_000_000);
+    client.distribute(&project_id);
+
+    let all_events = env.events().all();
+    let expected_payment_event = (
+        contract_id.clone(),
+        vec![
+            &env,
+            Symbol::new(&env, "payment_sent").into_val(&env),
+            project_id.clone().into_val(&env),
+        ],
+        (alice, 6_000_000i128).into_val(&env),
+    );
+
+    assert!(all_events.contains(expected_payment_event));
 }

@@ -256,6 +256,24 @@ describe("ProjectsList payout receipts", () => {
     ];
     render(<ProjectsList {...baseProps({ selectedProjectId: "P1", fetchedProject: buildProject(), history })} />);
 
-    expect(screen.getByRole("link", { name: "View receipt" })).toHaveAttribute("href", `/receipts/${hash}`);
+    expect(s5creen.getByRole("link", { name: "View receipt" })).toHaveAttribute("href", `/receipts/${hash}`);
+  });
+});
+describe("ProjectsList loading state", () => {
+  it("renders loading state before project data arrives", () => {
+    render(
+      <ProjectsList
+        {...baseProps({
+          projectsList: [],
+          isLoadingProjectsList: true,
+        })}
+      />,
+    );
+
+    expect(screen.getByRole("status", { name: /loading projects/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /refresh projects/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /refresh projects/i })).toHaveTextContent(
+      /refreshing/i,
+    );
   });
 });

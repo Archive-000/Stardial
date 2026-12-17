@@ -2,7 +2,9 @@
 
 extern crate std;
 
+use crate::{errors::SplitError, StardialContract, StardialContractClient};
 use dx_tooling::validator::run_checks;
+use soroban_sdk::{testutils::Address as _, Address, Env};
 
 /// Source code of the contract under test.
 const CONTRACT_SOURCE: &str = include_str!("lib.rs");
@@ -66,5 +68,53 @@ fn validator_returns_no_false_positives_for_valid_contract() {
         violations.is_empty(),
         "Validator reported unexpected violations:\n{:#?}",
         violations
+    );
+}
+
+// ============================================================
+//  CT-043: max-collaborators LOWER-BOUND REJECTION
+// ============================================================
+
+#[test]
+fn max_collaborators_lower_bound_rejects_values_below_two() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let contract_id = env.register_contract(None, StardialContract);
+    let client = StardialContractClient::new(&env, &contract_id);
+    let admin = Address::generate(&env);
+    client.set_admin(&admin);
+
+    assert_eq!(
+        client.try_set_max_collaborators(&admin, &0),
+        Err(Ok(SplitError::InvalidMaxCollaborators))
+    );
+    assert_eq!(
+        client.try_set_max_collaborators(&admin, &1),
+        Err(Ok(SplitError::InvalidMaxCollaborators))
+    );
+}
+
+// ============================================================
+//  CT-044: max-collaborators UPPER-BOUND REJECTION
+// ============================================================
+
+#[test]
+fn max_collaborators_upper_bound_rejects_values_above_200() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let contract_id = env.register_contract(None, StardialContract);
+    let client = StardialContractClient::new(&env, &contract_id);
+    let admin = Address::generate(&env);
+    client.set_admin(&admin);
+
+    assert_eq!(
+        client.try_set_max_collaborators(&admin, &201),
+        Err(Ok(SplitError::InvalidMaxCollaborators))
+    );
+    assert_eq!(
+        client.try_set_max_collaborators(&admin, &1000),
+        Err(Ok(SplitError::InvalidMaxCollaborators))
     );
 }

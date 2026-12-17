@@ -16,7 +16,9 @@
 //! - the claim-epoch rule (one claim per collaborator per funding epoch) holds
 //!   across the whole sequence.
 
-use crate::{errors::SplitError, Collaborator, StardialContract, StardialContractClient};
+extern crate std;
+
+use crate::{errors::SplitError, Collaborator, DataKey, StardialContract, StardialContractClient};
 use soroban_sdk::{testutils::Address as _, token, vec, Address, Env, String, Symbol, Vec};
 
 const DEPOSIT: i128 = 10_000_000;
@@ -428,4 +430,61 @@ fn missing_project_operations_mid_lifecycle_leave_existing_projects_untouched() 
     assert_eq!(project.total_distributed, 0);
     assert_eq!(project.distribution_round, 0);
     assert_eq!(token_balance(&f, &f.funder), 0);
+}
+
+// -----------------------------------------------------------------------------
+// Bucket index migration boundary
+// -----------------------------------------------------------------------------
+
+/// CT-038: 101 project IDs split across the expected two buckets.
+#[test]
+fn migrate_flat_to_buckets_with_101_ids_splits_across_two_buckets() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let contract_id = env.register_contract(None, StardialContract);
+    let client = StardialContractClient::new(&env, &contract_id);
+    let admin = Address::generate(&env);
+    client.set_admin(&admin);
+
+    let mut ids = Vec::new(&env);
+    for i in 0..101u32 {
+        let id_str = std::format!("migrated_{i}");
+        ids.push_back(Symbol::new(&env, &id_str));
+    }
+
+    env.as_contract(&contract_id, || {
+        env.storage().persistent().set(&DataKey::ProjectIds, &ids);
+        env.storage()
+            .persistent()
+            .set(&DataKey::ProjectIdsBucketCount, &0u32);
+    });
+
+    client.migrate_flat_to_buckets(&admin);
+
+    let migrated = client.get_project_ids(&0, &200);
+    assert_eq!(migrated.len(), 101);
+    assert_eq!(migrated, ids);
+
+    env.as_contract(&contract_id, || {
+        let bucket_count: u32 = env
+            .storage()
+            .persistent()
+            .get(&DataKey::ProjectIdsBucketCount)
+            .unwrap();
+        assert_eq!(bucket_count, 2, "101 IDs must span two buckets");
+
+        let first: Vec<Symbol> = env
+            .storage()
+            .persistent()
+            .get(&DataKey::ProjectIdsBucket(0))
+            .unwrap();
+        let second: Vec<Symbol> = env
+            .storage()
+            .persistent()
+            .get(&DataKey::ProjectIdsBucket(1))
+            .unwrap();
+        assert_eq!(first.len(), 100);
+        assert_eq!(second.len(), 1);
+    });
 }

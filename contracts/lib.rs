@@ -1525,6 +1525,9 @@ impl StardialContract {
             if collab.basis_points == 0 {
                 return Err(SplitError::ZeroShare);
             }
+            if collab.alias.len() == 0 || collab.alias.len() > MAX_ALIAS_LEN {
+                return Err(SplitError::InvalidCollaboratorAlias);
+            }
             total_bp = total_bp
                 .checked_add(collab.basis_points)
                 .ok_or(SplitError::ArithmeticOverflow)?;

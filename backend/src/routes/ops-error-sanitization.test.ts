@@ -3,7 +3,7 @@ import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { requestIdMiddleware } from "../middleware/request-id.js";
-import { errorHandler } from "../middleware/error.js";
+import { errorHandler, notFoundHandler } from "../middleware/error.js";
 
 /**
  * Issue #4: the ops routes used to hand-roll their error responses and echo
@@ -50,6 +50,7 @@ function buildApp() {
   app.use(express.json());
   app.use(requestIdMiddleware);
   app.use("/ops", opsRouter);
+  app.use(notFoundHandler);
   app.use(errorHandler);
   return app;
 }
@@ -121,5 +122,24 @@ describe("GET /ops/mainnet-readiness error sanitisation (#4)", () => {
     const body = JSON.stringify(res.body);
     expect(body).not.toContain("payout_records");
     expect(body).not.toContain("/srv/app");
+  });
+});
+
+describe("API-003: unknown routes use standard not-found error shape", () => {
+  it("returns the standard 404 envelope for unknown ops routes", async () => {
+    const res = await request(app).get("/ops/unknown-endpoint").expect(404);
+
+    expect(res.body).toMatchObject({
+      error: "not_found",
+      code: "NOT_FOUND",
+      message: "The requested resource does not exist.",
+      details: {},
+    });
+    expect(res.body.requestId).toBeTruthy();
+
+    // Must not leak request path or routing details
+    const body = JSON.stringify(res.body);
+    expect(body).not.toContain("unknown-endpoint");
+    expect(body).not.toContain("/ops/");
   });
 });

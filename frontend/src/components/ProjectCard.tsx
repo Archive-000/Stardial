@@ -1,5 +1,4 @@
 "use client";
-
 import { useId, useState } from "react";
 import { clsx } from "clsx";
 import { sanitizeText } from "@/lib/security";
@@ -20,6 +19,8 @@ export interface ProjectCardProps {
    * would promise an action the contract rejects.
    */
   distributionPaused?: boolean;
+  /** True for an archived project: shows a badge and blocks distribution. */
+  isArchived?: boolean;
 }
 
 export function ProjectCard({
@@ -29,10 +30,17 @@ export function ProjectCard({
   onSelect,
   isSelected,
   distributionPaused = false,
+  isArchived = false,
 }: ProjectCardProps) {
   const Compact = Boolean(userEarnings);
   const pausedNoteId = useId();
+  const archivedNoteId = useId();
   const [keyboardPressed, setKeyboardPressed] = useState(false);
+
+  const describedBy = clsx(
+    distributionPaused && pausedNoteId,
+    isArchived && archivedNoteId,
+  );
 
   const outerClass = clsx(
     Compact
@@ -64,6 +72,14 @@ export function ProjectCard({
               Paused
             </span>
           )}
+          {isArchived && (
+            <span
+              data-testid="project-card-archived-badge"
+              className="shrink-0 whitespace-nowrap rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-muted"
+            >
+              Archived
+            </span>
+          )}
         </div>
 
         {!Compact && <p className="font-mono text-[10px] text-muted mb-4">{project.projectId}</p>}
@@ -90,8 +106,8 @@ export function ProjectCard({
                 e.stopPropagation();
                 onDistribute();
               }}
-              disabled={Number(project.balance) <= 0 || distributionPaused}
-              aria-describedby={distributionPaused ? pausedNoteId : undefined}
+              disabled={Number(project.balance) <= 0 || distributionPaused || isArchived}
+              aria-describedby={describedBy || undefined}
               className="premium-button rounded-2xl bg-greenBright py-3 px-6 text-xs font-black uppercase tracking-[0.3em] text-[#0a0a09] shadow-xl shadow-greenBright/10 disabled:opacity-30"
             >
               Trigger Distribution
@@ -102,6 +118,14 @@ export function ProjectCard({
                 className="mt-2 text-[10px] font-bold uppercase tracking-widest text-red-300"
               >
                 Distributions are paused by the contract admin
+              </p>
+            )}
+            {isArchived && (
+              <p
+                id={archivedNoteId}
+                className="mt-2 text-[10px] font-bold uppercase tracking-widest text-muted"
+              >
+                This project is archived
               </p>
             )}
           </div>

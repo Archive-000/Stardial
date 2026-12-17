@@ -74,7 +74,6 @@ describe("ProjectCard paused distribution badge", () => {
         distributionPaused
       />,
     );
-
     const button = screen.getByRole("button", { name: /trigger distribution/i });
     expect(button).toBeDisabled();
     // Not just visually disabled: the reason is programmatically associated.
@@ -106,6 +105,43 @@ describe("ProjectCard paused distribution badge", () => {
   });
 });
 
+describe("ProjectCard archived treatment", () => {
+  it("renders no Archived badge by default", () => {
+    render(<ProjectCard project={baseProject()} />);
+
+    expect(screen.queryByTestId("project-card-archived-badge")).toBeNull();
+  });
+
+  it.each([undefined, "25"])("shows the Archived badge with earnings %s", (userEarnings) => {
+    render(<ProjectCard project={baseProject()} userEarnings={userEarnings} isArchived />);
+
+    expect(screen.getByTestId("project-card-archived-badge")).toHaveTextContent(
+      "Archived",
+    );
+  });
+
+  it("disables Trigger Distribution and explains why", () => {
+    const onDistribute = vi.fn();
+    render(
+      <ProjectCard project={baseProject()} onDistribute={onDistribute} isArchived />,
+    );
+
+    const button = screen.getByRole("button", { name: /trigger distribution/i });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription(/this project is archived/i);
+
+    fireEvent.click(button);
+    expect(onDistribute).not.toHaveBeenCalled();
+  });
+
+  it("can still be selected to view it", () => {
+    const onSelect = vi.fn();
+    render(<ProjectCard project={baseProject()} onSelect={onSelect} isArchived />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Test Project/ }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe("ProjectCard interaction", () => {
   it.each([undefined, "25"])("supports keyboard selection with earnings %s", async (userEarnings) => {

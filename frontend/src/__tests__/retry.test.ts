@@ -1,4 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+import { ApiClient, ApiError } from "../lib/api";
 import { withRetry } from "../lib/retry";
 
 describe("withRetry", () => {
@@ -60,5 +61,77 @@ describe("withRetry", () => {
       await expect(withRetry(fn, 3, 0)).rejects.toThrow("always fails");
       expect(fn).toHaveBeenCalledTimes(3);
     });
+  });
+});
+
+describe("ApiClient timeout mapping", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const timeoutResponse = () =>
+    ({
+      ok: false,
+      status: 504,
+      json: async () => ({
+        error: "REQUEST_TIMEOUT",
+        message: "Upstream request timed out",
+      }),
+    }) as Response;
+
+  it("maps a 504 timeout response to a retryable ApiError and retries it", async () => {
+    vi.mocked(fetch).mockResolvedValue(timeoutResponse());
+
+    const pending = new ApiClient("https://api.test")
+      .getProjectHistory("p1")
+      .catch((e: unknown) => e);
+    // Backoff between attempts is 500ms then 1000ms.
+    await vi.advanceTimersByTimeAsync(5_000);
+    const error = await pending;
+
+    expect(error).toBeInstanceOf(ApiError);
+    const apiError = error as ApiError;
+    expect(apiError.status).toBe(504);
+    expect(apiError.code).toBe("REQUEST_TIMEOUT");
+    expect(apiError.message).toBe("Upstream request timed out");
+    expect(apiError.isServerError).toBe(true);
+    expect(apiError.isClientError).toBe(false);
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("resolves when a retry after a 504 gets a good response", async () => {
+    const body = { items: [], nextCursor: null };
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(timeoutResponse())
+      .mockResolvedValue({ ok: true, status: 200, json: async () => body } as Response);
+
+    const pending = new ApiClient("https://api.test").getProjectHistory("p1");
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    await expect(pending).resolves.toEqual(body);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports a client-side timeout as a timed-out error and does not retry it", async () => {
+    vi.mocked(fetch).mockImplementation(() => new Promise<Response>(() => {}));
+
+    const pending = new ApiClient("https://api.test", 50)
+      .getProjectHistory("p1")
+      .catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(100);
+    const error = await pending;
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(ApiError);
+    expect((error as Error).message).toBe(
+      "Request timed out after 50ms: /splits/p1/history",
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

@@ -2,7 +2,7 @@
 
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { useFieldArray, useForm } from "react-hook-form";
 import { NextIntlClientProvider } from "next-intl";
 
@@ -32,10 +32,12 @@ function LocalizedHarness({
   locale,
   messages,
   initialValues,
+  onSubmit={onSubmit}
 }: {
   locale: string;
   messages: typeof enMessages | typeof frMessages;
   initialValues?: Partial<CreateSplitFormValues>;
+  onSubmit?: (data: CreateSplitFormValues) => void;
 }) {
   const {
     control,
@@ -177,5 +179,34 @@ describe("CreateSplitWizard locale-aware validation messages", () => {
     expect(
       await screen.findByText(/La part doit être un entier en points de base/i)
     ).toBeInTheDocument();
+  });
+});
+
+describe("CreateSplitWizard empty submit", () => {
+  it("does not call the create action on empty submit", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+
+    render(
+      <LocalizedHarness
+        locale="en"
+        messages={enMessages}
+        onSubmit={onSubmit}
+        initialValues={{
+          projectId: "",
+          title: "",
+          projectType: "",
+          token: "",
+          collaborators: [
+            { address: "", alias: "", basisPoints: "" },
+            { address: "", alias: "", basisPoints: "" },
+          ],
+        }}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /create split project/i }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

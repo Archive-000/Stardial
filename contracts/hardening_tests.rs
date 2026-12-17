@@ -118,3 +118,17 @@ fn max_collaborators_upper_bound_rejects_values_above_200() {
         Err(Ok(SplitError::InvalidMaxCollaborators))
     );
 }
+
+#[test]
+fn max_collaborators_exactly_at_configured_boundary_is_accepted() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let contract_id = env.register_contract(None, StardialContract);
+    let client = StardialContractClient::new(&env, &contract_id);
+    let admin = Address::generate(&env);
+    client.set_admin(&admin);
+
+    client.set_max_collaborators(&admin, &200);
+    assert_eq!(client.get_max_collaborators(), 200);
+}

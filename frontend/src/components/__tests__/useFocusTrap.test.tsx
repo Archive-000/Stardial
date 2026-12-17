@@ -74,6 +74,74 @@ describe("useFocusTrap", () => {
     expect(screen.getByText("Third")).toHaveFocus();
   });
 
+  it("wraps Tab and Shift+Tab across mixed controls, skipping disabled and tabindex=-1 ones", async () => {
+    function MixedTrapHost() {
+      const ref = useRef<HTMLDivElement>(null);
+      useFocusTrap(ref, true);
+      return (
+        <div>
+          <button type="button">Outside trigger</button>
+          <div ref={ref} role="dialog" aria-label="Mixed trap">
+            <a href="/docs">Docs link</a>
+            <button type="button" disabled>
+              Disabled action
+            </button>
+            <button type="button" tabIndex={-1}>
+              Skipped by tabindex
+            </button>
+            <input aria-label="Amount" />
+            <button type="button">Confirm</button>
+          </div>
+        </div>
+      );
+    }
+
+    const user = userEvent.setup();
+    render(<MixedTrapHost />);
+
+    const first = screen.getByText("Docs link");
+    const middle = screen.getByLabelText("Amount");
+    const last = screen.getByText("Confirm");
+
+    expect(first).toHaveFocus();
+    await user.tab();
+    expect(middle).toHaveFocus();
+    await user.tab();
+    expect(last).toHaveFocus();
+    // Tab from the last control wraps to the first, never escaping to the page.
+    await user.tab();
+    expect(first).toHaveFocus();
+    // Shift+Tab from the first control wraps to the last.
+    await user.tab({ shift: true });
+    expect(last).toHaveFocus();
+    expect(screen.getByText("Outside trigger")).not.toHaveFocus();
+  });
+
+  it("keeps focus on the only focusable control when Tab or Shift+Tab is pressed", async () => {
+    function SingleTrapHost() {
+      const ref = useRef<HTMLDivElement>(null);
+      useFocusTrap(ref, true);
+      return (
+        <div>
+          <button type="button">Outside trigger</button>
+          <div ref={ref} role="dialog" aria-label="Single trap">
+            <button type="button">Only</button>
+          </div>
+        </div>
+      );
+    }
+
+    const user = userEvent.setup();
+    render(<SingleTrapHost />);
+
+    const only = screen.getByText("Only");
+    expect(only).toHaveFocus();
+    await user.tab();
+    expect(only).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(only).toHaveFocus();
+  });
+
   it("does not trap focus when the open flag is false", async () => {
     function ClosedHost() {
       const ref = useRef<HTMLDivElement>(null);

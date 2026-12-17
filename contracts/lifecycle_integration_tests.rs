@@ -433,6 +433,12 @@ fn missing_project_operations_mid_lifecycle_leave_existing_projects_untouched() 
 }
 
 // -----------------------------------------------------------------------------
+// Bucket index migration boundary
+// -----------------------------------------------------------------------------
+
+/// CT-038: 101 project IDs split across the expected two buckets.
+#[test]
+fn migrate_flat_to_buckets_with_101_ids_splits_across_two_buckets() {
 // Bucket index migration boundaries
 // -----------------------------------------------------------------------------
 
@@ -457,6 +463,22 @@ fn migrate_flat_to_buckets_with_one_id_preserves_project_id() {
     client.set_admin(&admin);
 
     let mut ids = Vec::new(&env);
+    for i in 0..101u32 {
+        let id_str = std::format!("migrated_{i}");
+        ids.push_back(Symbol::new(&env, &id_str));
+    }
+
+    env.as_contract(&contract_id, || {
+        env.storage().persistent().set(&DataKey::ProjectIds, &ids);
+        env.storage()
+            .persistent()
+            .set(&DataKey::ProjectIdsBucketCount, &0u32);
+    });
+
+    client.migrate_flat_to_buckets(&admin);
+
+    let migrated = client.get_project_ids(&0, &200);
+    assert_eq!(migrated.len(), 101);
     ids.push_back(Symbol::new(&env, "bucket_one"));
     seed_flat_ids(&env, &contract_id, &ids);
 
@@ -518,6 +540,13 @@ fn migrate_flat_to_buckets_with_exactly_100_ids_fits_one_bucket() {
             .persistent()
             .get(&DataKey::ProjectIdsBucket(0))
             .unwrap();
+        let second: Vec<Symbol> = env
+            .storage()
+            .persistent()
+            .get(&DataKey::ProjectIdsBucket(1))
+            .unwrap();
+        assert_eq!(first.len(), 100);
+        assert_eq!(second.len(), 1);
         assert_eq!(bucket.len(), 100);
     });
 }

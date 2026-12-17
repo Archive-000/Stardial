@@ -5281,6 +5281,25 @@ fn test_allowlist_persistence_across_ledger_advance() {
 }
 
 // ============================================================
+//  CT-039: list_project_summaries WITH EMPTY PROJECT LIST
+// ============================================================
+
+#[test]
+fn test_list_project_summaries_empty_project_list() {
+    let (env, _admin, _token) = create_test_env();
+    let contract_id = env.register_contract(None, StardialContract);
+    let client = StardialContractClient::new(&env, &contract_id);
+
+    let summaries = client.list_project_summaries(&0, &10);
+    assert_eq!(summaries.len(), 0);
+}
+
+// ============================================================
+//  CT-040: list_project_summaries PAGINATION BOUNDARIES
+// ============================================================
+
+#[test]
+fn test_list_project_summaries_pagination_boundaries() {
 //  CT-032: payment_sent EVENT TOPIC AND DATA LAYOUT
 // ============================================================
 
@@ -5295,6 +5314,54 @@ fn test_payment_sent_event_topic_and_data_layout() {
     let bob = Address::generate(&env);
     let collabs = make_collaborators(
         &env,
+        Vec::from_slice(&env, &[alice, bob]),
+        Vec::from_slice(&env, &[5000u32, 5000u32]),
+    );
+
+    for i in 0..5u32 {
+        let id_str = std::format!("ct040_p{i}");
+        let project_id = Symbol::new(&env, &id_str);
+        client.create_project(
+            &owner,
+            &project_id,
+            &String::from_str(&env, "Summary Project"),
+            &String::from_str(&env, "music"),
+            &token,
+            &collabs,
+        );
+    }
+
+    let page1 = client.list_project_summaries(&0, &2);
+    assert_eq!(page1.len(), 2);
+    assert_eq!(
+        page1.get(0).unwrap().project_id,
+        Symbol::new(&env, "ct040_p0")
+    );
+    assert_eq!(
+        page1.get(1).unwrap().project_id,
+        Symbol::new(&env, "ct040_p1")
+    );
+
+    let page2 = client.list_project_summaries(&2, &2);
+    assert_eq!(page2.len(), 2);
+    assert_eq!(
+        page2.get(0).unwrap().project_id,
+        Symbol::new(&env, "ct040_p2")
+    );
+    assert_eq!(
+        page2.get(1).unwrap().project_id,
+        Symbol::new(&env, "ct040_p3")
+    );
+
+    let page3 = client.list_project_summaries(&4, &2);
+    assert_eq!(page3.len(), 1);
+    assert_eq!(
+        page3.get(0).unwrap().project_id,
+        Symbol::new(&env, "ct040_p4")
+    );
+
+    assert_eq!(client.list_project_summaries(&5, &2).len(), 0);
+    assert_eq!(client.list_project_summaries(&0, &0).len(), 0);
         Vec::from_slice(&env, &[alice.clone(), bob]),
         Vec::from_slice(&env, &[6000u32, 4000u32]),
     );

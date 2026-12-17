@@ -5279,3 +5279,96 @@ fn test_allowlist_persistence_across_ledger_advance() {
     assert!(client.is_token_allowed(&token2));
     assert!(client.is_token_allowed(&token3));
 }
+
+// ============================================================
+//  CT-031: deposit_received EVENT TOPIC AND DATA LAYOUT
+// ============================================================
+
+#[test]
+fn test_deposit_event_topic_and_data_layout() {
+    let (env, _admin, token) = create_test_env();
+    let contract_id = env.register_contract(None, StardialContract);
+    let client = StardialContractClient::new(&env, &contract_id);
+
+    let owner = Address::generate(&env);
+    let funder = Address::generate(&env);
+    let alice = Address::generate(&env);
+    let bob = Address::generate(&env);
+    let collabs = make_collaborators(
+        &env,
+        Vec::from_slice(&env, &[alice, bob]),
+        Vec::from_slice(&env, &[5000u32, 5000u32]),
+    );
+
+    let project_id = Symbol::new(&env, "ct031_deposit");
+    client.create_project(
+        &owner,
+        &project_id,
+        &String::from_str(&env, "Deposit Layout"),
+        &String::from_str(&env, "music"),
+        &token,
+        &collabs,
+    );
+
+    let amount = 5_000_000i128;
+    deposit_to_project(&env, &client, &token, &project_id, &funder, amount);
+
+    let all_events = env.events().all();
+    let expected_deposit_event = (
+        contract_id.clone(),
+        vec![
+            &env,
+            Symbol::new(&env, "deposit_received").into_val(&env),
+            project_id.clone().into_val(&env),
+        ],
+        (funder, amount, amount).into_val(&env),
+    );
+
+    assert!(all_events.contains(expected_deposit_event));
+}
+
+// ============================================================
+//  CT-035: ownership_transferred EVENT LAYOUT
+// ============================================================
+
+#[test]
+fn test_ownership_transfer_event_topic_and_data_layout() {
+    let (env, _admin, token) = create_test_env();
+    let contract_id = env.register_contract(None, StardialContract);
+    let client = StardialContractClient::new(&env, &contract_id);
+
+    let owner = Address::generate(&env);
+    let new_owner = Address::generate(&env);
+    let alice = Address::generate(&env);
+    let bob = Address::generate(&env);
+    let collabs = make_collaborators(
+        &env,
+        Vec::from_slice(&env, &[alice, bob]),
+        Vec::from_slice(&env, &[5000u32, 5000u32]),
+    );
+
+    let project_id = Symbol::new(&env, "ct035_owner");
+    client.create_project(
+        &owner,
+        &project_id,
+        &String::from_str(&env, "Owner Layout"),
+        &String::from_str(&env, "music"),
+        &token,
+        &collabs,
+    );
+
+    client.transfer_project_ownership(&project_id, &owner, &new_owner);
+
+    let all_events = env.events().all();
+    let expected_owner_event = (
+        contract_id.clone(),
+        vec![
+            &env,
+            Symbol::new(&env, "ownership_transferred").into_val(&env),
+            project_id.clone().into_val(&env),
+        ],
+        (owner, new_owner).into_val(&env),
+    );
+
+    assert!(all_events.contains(expected_owner_event));
+}

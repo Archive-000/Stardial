@@ -919,3 +919,25 @@ mod event_snapshot_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod debug_assertion_tests {
+    use super::DistributionComplete;
+    use soroban_sdk::{Env, Symbol};
+
+    #[test]
+    #[should_panic(expected = "DistributionComplete: round is 1-based")]
+    fn distribution_complete_rejects_zero_round() {
+        let env = Env::default();
+        let project_id = Symbol::new(&env, "debug_round");
+        let _ = DistributionComplete::new(project_id, 0, 100);
+    }
+
+    #[test]
+    #[should_panic(expected = "DistributionComplete: total must be non-negative")]
+    fn distribution_complete_rejects_negative_total() {
+        let env = Env::default();
+        let project_id = Symbol::new(&env, "debug_total");
+        let _ = DistributionComplete::new(project_id, 1, -1);
+    }
+}

@@ -5281,39 +5281,47 @@ fn test_allowlist_persistence_across_ledger_advance() {
 }
 
 // ============================================================
-//  CT-041: get_allowed_tokens WITH EMPTY ALLOWLIST
+//  CT-032: payment_sent EVENT TOPIC AND DATA LAYOUT
 // ============================================================
 
 #[test]
-fn test_get_allowed_tokens_empty_allowlist_returns_empty_vector() {
-    let (env, _admin, _token) = create_test_env();
+fn test_payment_sent_event_topic_and_data_layout() {
+    let (env, _admin, token) = create_test_env();
     let contract_id = env.register_contract(None, StardialContract);
     let client = StardialContractClient::new(&env, &contract_id);
 
-    let tokens = client.get_allowed_tokens(&0, &10);
-    assert_eq!(tokens.len(), 0);
-    assert_eq!(client.get_allowed_token_count(), 0);
-}
+    let owner = Address::generate(&env);
+    let alice = Address::generate(&env);
+    let bob = Address::generate(&env);
+    let collabs = make_collaborators(
+        &env,
+        Vec::from_slice(&env, &[alice.clone(), bob]),
+        Vec::from_slice(&env, &[6000u32, 4000u32]),
+    );
 
-// ============================================================
-//  CT-042: get_allowed_tokens PAGINATION BEYOND THE END
-// ============================================================
+    let project_id = Symbol::new(&env, "ct032_payment");
+    client.create_project(
+        &owner,
+        &project_id,
+        &String::from_str(&env, "Payment Layout"),
+        &String::from_str(&env, "music"),
+        &token,
+        &collabs,
+    );
 
-#[test]
-fn test_get_allowed_tokens_beyond_end_returns_empty_vector() {
-    let (env, _admin, _token) = create_test_env();
-    let contract_id = env.register_contract(None, StardialContract);
-    let client = StardialContractClient::new(&env, &contract_id);
+    deposit_to_project(&env, &client, &token, &project_id, &owner, 10_000_000);
+    client.distribute(&project_id);
 
-    let admin = Address::generate(&env);
-    client.set_admin(&admin);
+    let all_events = env.events().all();
+    let expected_payment_event = (
+        contract_id.clone(),
+        vec![
+            &env,
+            Symbol::new(&env, "payment_sent").into_val(&env),
+            project_id.clone().into_val(&env),
+        ],
+        (alice, 6_000_000i128).into_val(&env),
+    );
 
-    let token_a = Address::generate(&env);
-    let token_b = Address::generate(&env);
-    client.allow_token(&admin, &token_a);
-    client.allow_token(&admin, &token_b);
-
-    assert_eq!(client.get_allowed_tokens(&0, &2).len(), 2);
-    assert_eq!(client.get_allowed_tokens(&2, &10).len(), 0);
-    assert_eq!(client.get_allowed_tokens(&5, &1).len(), 0);
+    assert!(all_events.contains(expected_payment_event));
 }

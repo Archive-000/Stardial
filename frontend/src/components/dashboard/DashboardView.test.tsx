@@ -21,6 +21,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { DashboardView } from "./DashboardView";
+import { ManageSplitView } from "../manage/ManageSplitView";
 import type { AllowlistActionResult } from "./DashboardView";
 import {
   SUPPORTED_NETWORKS,
@@ -211,5 +212,58 @@ describe("DashboardView explorer links", () => {
     // No hardcoded fallback: an unrecognised network must not silently
     // produce a testnet (or any other) link.
     expect(screen.queryByRole("link", { name: /view on explorer/i })).not.toBeInTheDocument();
+  });
+});
+
+
+describe("ManageSplitView locked project controls", () => {
+  it("shows disabled controls and an explanation when project is locked", () => {
+    const props: any = {
+      wallet: { connected: true, address: "GADMIN", network: "testnet" },
+      searchProjectId: "1",
+      setSearchProjectId: noop,
+      onFetchProject: asyncNoop,
+      isFetchingProject: false,
+      fetchedProject: {
+        projectId: "1",
+        title: "Locked Split",
+        projectType: "music",
+        locked: true,
+        balance: "0",
+        totalDistributed: "0",
+        collaborators: [{ address: "GABC", alias: "Alice", basisPoints: 10000 }],
+        participantPaymentStatuses: [],
+      },
+      isProjectOwner: true,
+      setIsEditingMetadata: noop,
+      setEditTitle: noop,
+      setEditProjectType: noop,
+      setEditCollaborators: noop,
+      setIsEditingCollaborators: noop,
+      canLockProject: true,
+      setShowLockModal: noop,
+      sorobanSplitFlowBusy: false,
+      history: [],
+      fetchHistory: asyncNoop,
+      isLoadingHistory: false,
+      historyError: null,
+      isHistoryStale: false,
+      historyCursor: null,
+      projectFetchError: null,
+      isProjectStale: false,
+      setShowDistributeModal: noop,
+      setShowDepositModal: noop,
+      adminStatus: { admin: "GADMIN", isPaused: false },
+      receipt: null,
+      getExplorerUrl: getTransactionExplorerUrl,
+    };
+
+    render(<ManageSplitView {...props} />);
+
+    expect(screen.getByText(/Split locked - immutable/i)).toBeInTheDocument();
+    expect(screen.getByText(/Project controls are disabled because this split is locked/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /edit metadata/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /edit collaborators/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /lock project/i })).toBeDisabled();
   });
 });

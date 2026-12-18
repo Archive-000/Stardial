@@ -127,3 +127,18 @@ export function assertSupportedNetwork(
   }
   return resolved;
 }
+
+/**
+ * Truncates a long hash/address for display while preserving the full value
+ * for linking/copying. Returns the original string when it's already short.
+ */
+export function truncateHash(
+  value: string | null | undefined,
+  start = 8,
+  end = 8,
+): string {
+  const trimmed = typeof value === 'string' ? value.trim() : '';
+  if (!trimmed) return '';
+  if (trimmed.length <= start + end + 1) return trimmed;
+  return `${trimmed.slice(0, start)}…${trimmed.slice(-end)}`;
+}

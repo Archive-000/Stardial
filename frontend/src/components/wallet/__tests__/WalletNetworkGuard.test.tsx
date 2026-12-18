@@ -32,7 +32,7 @@ describe('WalletNetworkGuard — Unsupported Network States (#827)', () => {
     refresh: vi.fn(),
   };
 
-  it('renders warning banner displaying active and expected networks when connected to an unsupported network', () => {
+  it('shows the active and required network names in mismatch messaging', () => {
     vi.mocked(useWallet).mockReturnValue(baseConnectedWallet as any);
 
     render(
@@ -46,9 +46,11 @@ describe('WalletNetworkGuard — Unsupported Network States (#827)', () => {
     expect(banner).toBeInTheDocument();
 
     // Assert banner contains active and expected network strings
-    expect(banner).toHaveTextContent(/wrong network/i);
-    expect(banner).toHaveTextContent(/actual: public/i);
-    expect(banner).toHaveTextContent(/expected: testnet/i);
+    expect(banner).toHaveTextContent(
+      'Your wallet is connected to PUBLIC, but this app requires TESTNET.',
+    );
+    expect(banner).toHaveTextContent('actual: PUBLIC');
+    expect(banner).toHaveTextContent('expected: TESTNET');
   });
 
   it('disables or guards action buttons while connected to an unsupported network', () => {

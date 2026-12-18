@@ -130,6 +130,8 @@ interface AsyncStateViewProps<T> {
   skeletonRows?: number;
   children: (data: T) => React.ReactNode;
   className?: string;
+  /** Delay before showing the stale indicator, in milliseconds. */
+  staleDelayMs?: number;
 }
 
 /**
@@ -150,13 +152,26 @@ export function AsyncStateView<T>({
   skeletonRows = 3,
   children,
   className,
+  staleDelayMs = 300,
 }: Readonly<AsyncStateViewProps<T>>) {
   const [dismissed, setDismissed] = React.useState(false);
+  const [showStaleIndicator, setShowStaleIndicator] = React.useState(false);
 
   // Reset dismissed state when a new error appears
   React.useEffect(() => {
     if (error) setDismissed(false);
   }, [error]);
+
+  // Avoid flashing a stale badge for quick background refreshes.
+  React.useEffect(() => {
+    if (!isStale) {
+      setShowStaleIndicator(false);
+      return;
+    }
+
+    const timeoutId = setTimeout(() => setShowStaleIndicator(true), staleDelayMs);
+    return () => clearTimeout(timeoutId);
+  }, [isStale, staleDelayMs]);
 
   if (isLoading && data === null) {
     return <LoadingSkeleton rows={skeletonRows} className={className} />;
@@ -165,7 +180,7 @@ export function AsyncStateView<T>({
   return (
     <div className={className}>
       {/* Stale indicator — shown while a refresh runs but old data is visible */}
-      {isStale && (
+      {showStaleIndicator && (
         <div className="mb-3">
           <StaleIndicator />
         </div>

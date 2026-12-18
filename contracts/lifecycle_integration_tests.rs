@@ -99,6 +99,73 @@ fn balance(f: &Fixture) -> i128 {
     f.client.get_balance(&f.project_id)
 }
 
+/// CT-012/014/015 (lifecycle integration): alias/title boundaries and duplicate
+/// collaborator rejection.
+#[test]
+fn collaborator_validation_rejects_zero_alias_and_enforces_length_bounds() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let token_admin = Address::generate(&env);
+    let token = env.register_stellar_asset_contract(token_admin);
+    let contract_id = env.register_contract(None, StardialContract);
+    let client = StardialContractClient::new(&env, &contract_id);
+    let owner = Address::generate(&env);
+    let a1 = Address::generate(&env);
+    let a2 = Address::generate(&env);
+
+    // CT-012: zero/empty alias rejected
+    let mut collabs = Vec::new(&env);
+    collabs.push_back(Collaborator { address: a1.clone(), alias: String::from_str(&env, ""), basis_points: 5000 });
+    collabs.push_back(Collaborator { address: a2.clone(), alias: String::from_str(&env, "Bob"), basis_points: 5000 });
+    let res = client.try_create_project(&owner, &Symbol::new(&env, "bad_alias"), &String::from_str(&env, "T"), &String::from_str(&env, "music"), &token, &collabs);
+    assert_eq!(res, Err(Ok(SplitError::InvalidCollaboratorAlias)));
+
+    // CT-013 alias boundary: exactly 100 ok, 101 fails
+    let alias_100 = std::string::String::from("a").repeat(100);
+    let alias_101 = std::string::String::from("a").repeat(101);
+    let mut ok_collabs = Vec::new(&env);
+    ok_collabs.push_back(Collaborator { address: a1.clone(), alias: String::from_str(&env, &alias_100), basis_points: 5000 });
+    ok_collabs.push_back(Collaborator { address: a2.clone(), alias: String::from_str(&env, "Bob"), basis_points: 5000 });
+    client.create_project(&owner, &Symbol::new(&env, "alias100"), &String::from_str(&env, "T"), &String::from_str(&env, "music"), &token, &ok_collabs);
+
+    let mut bad_collabs = Vec::new(&env);
+    bad_collabs.push_back(Collaborator { address: Address::generate(&env), alias: String::from_str(&env, &alias_101), basis_points: 5000 });
+    bad_collabs.push_back(Collaborator { address: Address::generate(&env), alias: String::from_str(&env, "Bob"), basis_points: 5000 });
+    let res = client.try_create_project(&owner, &Symbol::new(&env, "alias101"), &String::from_str(&env, "T"), &String::from_str(&env, "music"), &token, &bad_collabs);
+    assert_eq!(res, Err(Ok(SplitError::InvalidCollaboratorAlias)));
+
+    // CT-014 title boundary: exactly 200 ok, 201 fails
+    let title_200 = std::string::String::from("t").repeat(200);
+    let title_201 = std::string::String::from("t").repeat(201);
+    let mut tcollabs = Vec::new(&env);
+    tcollabs.push_back(Collaborator { address: Address::generate(&env), alias: String::from_str(&env, "A"), basis_points: 5000 });
+    tcollabs.push_back(Collaborator { address: Address::generate(&env), alias: String::from_str(&env, "B"), basis_points: 5000 });
+    client.create_project(&owner, &Symbol::new(&env, "title200"), &String::from_str(&env, &title_200), &String::from_str(&env, "music"), &token, &tcollabs);
+    let mut tcollabs2 = Vec::new(&env);
+    tcollabs2.push_back(Collaborator { address: Address::generate(&env), alias: String::from_str(&env, "A"), basis_points: 5000 });
+    tcollabs2.push_back(Collaborator { address: Address::generate(&env), alias: String::from_str(&env, "B"), basis_points: 5000 });
+    let res = client.try_create_project(&owner, &Symbol::new(&env, "title201"), &String::from_str(&env, &title_201), &String::from_str(&env, "music"), &token, &tcollabs2);
+    assert_eq!(res, Err(Ok(SplitError::InvalidTitle)));
+}
+
+#[test]
+fn duplicate_collaborator_addresses_with_different_aliases_are_rejected() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let token_admin = Address::generate(&env);
+    let token = env.register_stellar_asset_contract(token_admin);
+    let contract_id = env.register_contract(None, StardialContract);
+    let client = StardialContractClient::new(&env, &contract_id);
+    let owner = Address::generate(&env);
+    let same = Address::generate(&env);
+
+    let mut collabs = Vec::new(&env);
+    collabs.push_back(Collaborator { address: same.clone(), alias: String::from_str(&env, "Alice"), basis_points: 5000 });
+    collabs.push_back(Collaborator { address: same.clone(), alias: String::from_str(&env, "Alice2"), basis_points: 5000 });
+    let res = client.try_create_project(&owner, &Symbol::new(&env, "dup_addr"), &String::from_str(&env, "T"), &String::from_str(&env, "music"), &token, &collabs);
+    assert_eq!(res, Err(Ok(SplitError::DuplicateCollaborator)));
+}
+
 fn token_balance(f: &Fixture, who: &Address) -> i128 {
     token::Client::new(&f.env, &f.token).balance(who)
 }

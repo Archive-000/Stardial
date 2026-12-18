@@ -44,3 +44,10 @@
   background: rgba(255, 255, 255, 0.1);
   color: #1a1a1a;
 }
+
+/* Keep the modal close control discoverable for keyboard users. */
+.modal-close:focus-visible {
+  outline: 2px solid #a7f3d0;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+}

@@ -4119,6 +4119,37 @@ fn test_get_claimable_last_claim_amount_resets_per_claim() {
     );
 }
 
+#[test]
+fn test_last_claim_amount_after_successful_claim() {
+    let (env, _admin, token) = create_test_env();
+    let contract_id = env.register_contract(None, StardialContract);
+    let client = StardialContractClient::new(&env, &contract_id);
+
+    let owner = Address::generate(&env);
+    let alice = Address::generate(&env);
+    let bob = Address::generate(&env);
+    let collabs = make_collaborators(
+        &env,
+        Vec::from_slice(&env, &[alice.clone(), bob.clone()]),
+        Vec::from_slice(&env, &[6000u32, 4000u32]),
+    );
+    let project_id = Symbol::new(&env, "lca_exact");
+    client.create_project(
+        &owner,
+        &project_id,
+        &String::from_str(&env, "Last Claim Amount"),
+        &String::from_str(&env, "music"),
+        &token,
+        &collabs,
+    );
+
+    deposit_to_project(&env, &client, &token, &project_id, &owner, 10_000_000);
+    let claimed = client.claim(&project_id, &alice);
+
+    assert_eq!(claimed, 6_000_000);
+    assert_eq!(client.get_claimable(&project_id, &alice).last_claim_amount, claimed);
+}
+
 // ============================================================
 //  ISSUE #661 — bucket-only project indexing
 // ============================================================

@@ -182,3 +182,24 @@ describe("ProjectCard interaction", () => {
     expect(document.body).toHaveFocus();
   });
 });
+
+describe("ProjectCard overflow menu keyboard", () => {
+  it("opens the menu with keyboard and closes on Escape", async () => {
+    const user = userEvent.setup();
+    render(<ProjectCard project={baseProject()} onSelect={vi.fn()} />);
+
+    const trigger = screen.getByRole("button", { name: /project actions/i });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    trigger.focus();
+    await user.keyboard("{Enter}");
+
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+});

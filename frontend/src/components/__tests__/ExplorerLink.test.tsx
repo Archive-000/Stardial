@@ -37,6 +37,15 @@ describe("ExplorerLink", () => {
     ).toBeInTheDocument();
   });
 
+  it("opens safely in a new tab when configured", () => {
+    render(<ExplorerLink url={URL} label={LABEL} action="Verify on" testId="link" />);
+
+    const link = screen.getByRole("link", { name: /verify on/i });
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
+    expect(link).toHaveAttribute("rel", expect.stringContaining("noreferrer"));
+  });
+
   it("renders a plain fallback, not an inert anchor, when the url is null", () => {
     render(
       <ExplorerLink url={null} label={LABEL} action="Verify on" testId="link" />,

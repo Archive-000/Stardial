@@ -129,12 +129,28 @@ export function ManageSplitView({
               </div>
               <p className="font-mono text-xs text-muted opacity-60 break-all">{fetchedProject.projectId}</p>
             </div>
-            {fetchedProject.locked ? (
-              <div className="rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-amber-200">
-                <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest">
-                  <span aria-hidden="true">🔒</span>
-                  Split locked - immutable
-                </p>
+                        {fetchedProject.locked ? (
+              <div className="space-y-3">
+                <div className="rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-amber-200">
+                  <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest">
+                    <span aria-hidden="true">??</span>
+                    Split locked - immutable
+                  </p>
+                  <p className="mt-1 text-[10px] uppercase tracking-widest text-amber-200/80">
+                    Project controls are disabled because this split is locked.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled className="premium-button rounded-2xl border border-white/10 bg-white/5 px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-ink/40 cursor-not-allowed opacity-50">
+                    Edit Metadata
+                  </button>
+                  <button type="button" disabled className="premium-button rounded-2xl border border-white/10 bg-white/5 px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-ink/40 cursor-not-allowed opacity-50">
+                    Edit Collaborators
+                  </button>
+                  <button type="button" disabled className="premium-button rounded-2xl border border-red-400/30 bg-red-500/10 px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-red-300/40 cursor-not-allowed opacity-50">
+                    Lock Project
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="flex flex-wrap gap-2">

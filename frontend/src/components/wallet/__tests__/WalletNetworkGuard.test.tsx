@@ -109,4 +109,24 @@ describe('WalletNetworkGuard — Unsupported Network States (#827)', () => {
     fireEvent.click(enabledButton);
     expect(mockGuardedAction).toHaveBeenCalledTimes(1);
   });
+  it('does not treat missing account state as a network mismatch', () => {
+    vi.mocked(useWallet).mockReturnValue({
+      ...baseConnectedWallet,
+      wallet: {
+        ...baseConnectedWallet.wallet,
+        connected: false,
+        address: null,
+        network: 'PUBLIC',
+      },
+    } as any);
+
+    render(
+      <WalletNetworkGuard>
+        <button onClick={mockGuardedAction}>Submit Split Payment</button>
+      </WalletNetworkGuard>,
+    );
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /submit split payment/i })).not.toBeDisabled();
+  });
 });

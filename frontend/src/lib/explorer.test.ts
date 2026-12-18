@@ -146,3 +146,33 @@ describe('assertSupportedNetwork', () => {
     expect(() => assertSupportedNetwork(null)).toThrow();
   });
 });
+
+
+describe('truncateHash', () => {
+  it('truncates long hashes consistently', () => {
+    const hash = 'abcdef1234567890abcdef1234567890';
+    const truncated = truncateHash(hash);
+    expect(truncated).toBe(`abcdef12…${hash.slice(-8)}`);
+    expect(truncateHash(hash)).toBe(truncated);
+  });
+
+  it('keeps short values unchanged', () => {
+    expect(truncateHash('short')).toBe('short');
+    expect(truncateHash('123456789')).toBe('123456789');
+  });
+
+  it('does not change the original value used for links', () => {
+    const hash = 'abcdef1234567890abcdef1234567890';
+    const display = truncateHash(hash);
+    const url = getTransactionExplorerUrl(hash, 'testnet');
+    expect(display).not.toBe(hash);
+    expect(url).toContain(hash);
+    expect(url).not.toContain(display.replace('…', '...'));
+  });
+
+  it('handles empty values', () => {
+    expect(truncateHash('')).toBe('');
+    expect(truncateHash(null)).toBe('');
+    expect(truncateHash(undefined)).toBe('');
+  });
+});

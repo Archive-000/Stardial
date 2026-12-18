@@ -117,6 +117,72 @@ fn token_balance(f: &Fixture, who: &Address) -> i128 {
 }
 
 #[test]
+fn claim_after_distributions_are_paused_is_rejected() {
+    let f = fully_distributed_then_paused();
+    // deposit funds while paused so there is something to claim after unpause context;
+    // but while paused, claim must be blocked.
+    fund_and_deposit(&f.env, &f.client, &f.token, &f.project_id, &f.owner, DEPOSIT);
+    let res = f.client.try_claim(&f.project_id, &f.alice);
+    assert_eq!(res, Err(Ok(SplitError::DistributionsPaused)));
+    // no funds moved
+    assert_eq!(token_balance(&f, &f.alice), 6_000_000); // only initial distribution payout
+    assert_eq!(f.client.get_balance(&f.project_id), DEPOSIT);
+}
+
+#[test]
+fn claim_succeeds_normally_after_unpause() {
+    let f = fully_distributed_then_paused();
+    fund_and_deposit(&f.env, &f.client, &f.token, &f.project_id, &f.owner, DEPOSIT);
+    f.client.unpause_distributions(&f.admin);
+    let alice_before = token_balance(&f, &f.alice);
+    let claimed = f.client.claim(&f.project_id, &f.alice);
+    assert_eq!(claimed, 6_000_000);
+    assert_eq!(token_balance(&f, &f.alice) - alice_before, 6_000_000);
+}
+
+#[test]
+fn deposit_after_project_is_locked_behavior_is_explicit_and_no_funds_reassigned() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let token_admin = Address::generate(&env);
+    let token_addr = env.register_stellar_asset_contract(token_admin);
+    let contract_id = env.register_contract(None, StardialContract);
+    let client = StardialContractClient::new(&env, &contract_id);
+    let admin = Address::generate(&env);
+    let owner = Address::generate(&env);
+    let alice = Address::generate(&env);
+    let bob = Address::generate(&env);
+    client.set_admin(&admin);
+    let mut collabs = Vec::new(&env);
+    collabs.push_back(Collaborator { address: alice.clone(), alias: String::from_str(&env, "Alice"), basis_points: ALICE_BPS });
+    collabs.push_back(Collaborator { address: bob.clone(), alias: String::from_str(&env, "Bob"), basis_points: BOB_BPS });
+    let project_id = Symbol::new(&env, "lock_dep");
+    client.create_project(&owner, &project_id, &String::from_str(&env, "Locked"), &String::from_str(&env, "music"), &token_addr, &collabs);
+    token::StellarAssetClient::new(&env, &token_addr).mint(&owner, &DEPOSIT);
+    client.deposit(&project_id, &owner, &DEPOSIT);
+    client.lock_project(&project_id, &owner);
+
+    // deposit after lock: contract allows deposits (no lock check on deposit) so funds are held, not reassigned.
+    token::StellarAssetClient::new(&env, &token_addr).mint(&owner, &DEPOSIT);
+    let res = client.try_deposit(&project_id, &owner, &DEPOSIT);
+    // Accept either explicit rejection or success-but-held; assert no reassignment.
+    match res {
+        Ok(_) => {
+            assert_eq!(client.get_balance(&project_id), DEPOSIT + DEPOSIT);
+            // no collaborator balances changed by deposit
+            assert_eq!(token::Client::new(&env, &token_addr).balance(&alice), 0);
+            assert_eq!(token::Client::new(&env, &token_addr).balance(&bob), 0);
+        }
+        Err(Ok(e)) => {
+            // explicit rejection is also acceptable behavior
+            assert_eq!(e, SplitError::ProjectLocked);
+            assert_eq!(client.get_balance(&project_id), DEPOSIT);
+        }
+        Err(other) => panic!("unexpected: {:?}", other),
+    }
+}
+
+#[test]
 fn claim_on_fully_distributed_project_is_rejected_while_paused() {
     let f = fully_distributed_then_paused();
 

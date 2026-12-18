@@ -212,6 +212,21 @@ fn prop_repeated_deposits_accumulate_exactly() {
 }
 
 #[test]
+fn test_deposit_with_invalid_project_id_returns_not_found_and_no_balance_change() {
+    let env = Env::default();
+    let s = Scenario::new(&env);
+    let from = Address::generate(&env);
+    let amount = 1_000i128;
+    token::StellarAssetClient::new(&env, &s.token).mint(&from, &amount);
+
+    let bogus = Symbol::new(&env, "missing");
+    let res = s.client.try_deposit(&bogus, &from, &amount);
+    assert_eq!(res, Err(Ok(SplitError::NotFound)));
+    assert_eq!(token::Client::new(&env, &s.token).balance(&from), amount);
+    assert_eq!(token::Client::new(&env, &s.token).balance(&s.contract_id), 0);
+}
+
+#[test]
 fn prop_distribution_after_repeated_deposits_is_path_independent() {
     for_each_case(|seed, rng| {
         let env = Env::default();

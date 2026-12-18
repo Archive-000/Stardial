@@ -36,6 +36,9 @@ export function ProjectCard({
   const pausedNoteId = useId();
   const archivedNoteId = useId();
   const [keyboardPressed, setKeyboardPressed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonId = useId();
+  const menuId = useId();
 
   const describedBy = clsx(
     distributionPaused && pausedNoteId,
@@ -77,6 +80,58 @@ export function ProjectCard({
               data-testid="project-card-archived-badge"
               className="shrink-0 whitespace-nowrap rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-muted"
             >
+              <div className="relative ml-auto shrink-0">
+            <button
+              type="button"
+              id={menuButtonId}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-controls={menuId}
+              aria-label="Project actions"
+              onClick={(e) => {
+                e.stopPropagation();
+                setMenuOpen((open) => !open);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.stopPropagation();
+                  setMenuOpen(false);
+                }
+              }}
+              className="rounded-xl border border-white/10 bg-white/5 px-2 py-1 text-xs font-bold text-muted"
+            >
+              ⋯
+            </button>
+            {menuOpen && (
+              <ul
+                id={menuId}
+                role="menu"
+                aria-labelledby={menuButtonId}
+                className="absolute right-0 z-10 mt-2 min-w-[10rem] rounded-xl border border-white/10 bg-[#121210] p-1 shadow-lg"
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.stopPropagation();
+                    setMenuOpen(false);
+                  }
+                }}
+              >
+                <li role="none">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="w-full rounded-lg px-3 py-2 text-left text-xs"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setMenuOpen(false);
+                      onSelect?.();
+                    }}
+                  >
+                    View project
+                  </button>
+                </li>
+              </ul>
+            )}
+          </div>
               Archived
             </span>
           )}

@@ -213,3 +213,14 @@ describe("DashboardView explorer links", () => {
     expect(screen.queryByRole("link", { name: /view on explorer/i })).not.toBeInTheDocument();
   });
 });
+
+
+describe("dashboard no-project state", () => {
+  it("renders one clear create-project prompt", () => {
+    render(<DashboardView {...(buildBaseProps({ dashboardData: [], isLoadingDashboard: false }) as never)} />);
+
+    const createButtons = screen.getAllByRole("button", { name: /create project/i });
+    expect(createButtons).toHaveLength(1);
+    expect(screen.getByText(/no projects yet/i)).toBeInTheDocument();
+  });
+});

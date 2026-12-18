@@ -122,4 +122,20 @@ describe("ProjectsList explorer link fallback", () => {
       screen.getByRole("link", { name: "View receipt" }),
     ).toHaveAttribute("href", `/receipts/${HASH}`);
   });
+
+  it("uses the documented fallback without crashing when explorer lookup fails", () => {
+    render(
+      <ProjectsList
+        {...baseProps("testnet", {
+          getExplorerUrl: () => null,
+          getExplorerLabel: () => null,
+        })}
+      />,
+    );
+
+    expect(screen.queryByTestId("history-explorer-link")).toBeNull();
+    expect(
+      screen.getByTestId("history-explorer-link-unavailable"),
+    ).toHaveTextContent(/Explorer link unavailable for this network/i);
+  });
 });

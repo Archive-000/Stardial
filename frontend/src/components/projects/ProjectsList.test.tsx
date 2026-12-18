@@ -277,3 +277,18 @@ describe("ProjectsList loading state", () => {
     );
   });
 });
+
+
+describe("ProjectsList empty state", () => {
+  it("offers the existing create-project action", async () => {
+    const user = userEvent.setup();
+    const onCreateProject = vi.fn();
+
+    render(<ProjectsList {...baseProps({ projectsList: [], onCreateProject })} />);
+
+    const createButton = screen.getByRole("button", { name: /create project/i });
+    expect(createButton).toBeInTheDocument();
+    await user.click(createButton);
+    expect(onCreateProject).toHaveBeenCalledTimes(1);
+  });
+});

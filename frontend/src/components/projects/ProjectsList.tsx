@@ -33,6 +33,7 @@ interface ProjectsListProps {
   adminStatus: AdminStatusState | null;
   receipt: TransactionReceipt | null;
   sorobanSplitFlowBusy: boolean;
+  onCreateProject?: () => void;
   // Both may legitimately return null for an unsupported network (#1114); the
   // history rows render an explicit fallback in that case rather than an
   // inert `<a>` with no href.
@@ -62,6 +63,7 @@ export function ProjectsList({
   sorobanSplitFlowBusy,
   adminStatus,
   receipt,
+  onCreateProject,
   getExplorerUrl,
   getExplorerLabel,
 }: ProjectsListProps) {
@@ -184,12 +186,21 @@ export function ProjectsList({
               </button>
             </div>
           ) : (
-            <div className="glass-card rounded-[2.5rem] p-12 text-center">
+            <div className="glass-card rounded-[2.5rem] p-12 text-center space-y-4">
               <p className="text-muted text-sm font-medium">
                 {projectsListError
                   ? "Could not load projects. Retry refresh."
                   : "No projects found. Click Refresh Projects to load."}
               </p>
+              {onCreateProject && (
+                <button
+                  type="button"
+                  onClick={onCreateProject}
+                  className="premium-button inline-flex items-center gap-2 rounded-2xl bg-greenMid px-6 py-3 text-xs font-bold uppercase tracking-widest text-white"
+                >
+                  Create Project
+                </button>
+              )}
             </div>
           )}
 

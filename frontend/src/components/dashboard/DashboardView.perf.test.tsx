@@ -195,3 +195,17 @@ describe("DashboardView performance smoke", () => {
     expect(screen.getAllByText(/^proj-/).length).toBe(FIXTURE_SIZE);
   });
 });
+
+
+describe("DashboardView stale data state", () => {
+  it("labels stale data without blocking cached content", () => {
+    cleanup();
+    const props = { ...buildBaseProps(largeFixture.slice(0, 2)), isDashboardStale: true };
+    render(<DashboardView {...(props as any)} />);
+
+    expect(screen.getByText(/stale data/i)).toBeInTheDocument();
+    expect(screen.getByText("Project 0")).toBeInTheDocument();
+    expect(screen.getByText("Project 1")).toBeInTheDocument();
+    cleanup();
+  });
+});

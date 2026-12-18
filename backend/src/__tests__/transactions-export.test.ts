@@ -91,7 +91,7 @@ describe("GET /transactions/export", () => {
     expect(response.body).toHaveProperty("nextCursor", null);
   });
 
-  it("streams a CSV by default with a header row and a downloadable filename", async () => {
+  it("streams a CSV by default with a downloadable filename", async () => {
     const token = signToken(OWN_ADDRESS);
     const response = await request(app)
       .get("/transactions/export")
@@ -103,9 +103,27 @@ describe("GET /transactions/export", () => {
     expect(response.headers["content-disposition"]).toContain(".csv");
 
     const lines = response.text.trim().split("\r\n");
-    expect(lines[0]).toBe("id,roundId,recipient,amount,token,timestamp,txHash,status");
     expect(lines[1]).toContain("tx-1");
     expect(lines[1]).toContain(OWN_ADDRESS);
+  });
+
+  it("keeps CSV headers in the documented order", async () => {
+    const token = signToken(OWN_ADDRESS);
+    const response = await request(app)
+      .get("/transactions/export")
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.text.split("\r\n")[0]?.split(",")).toEqual([
+      "id",
+      "roundId",
+      "recipient",
+      "amount",
+      "token",
+      "timestamp",
+      "txHash",
+      "status",
+    ]);
   });
 
   it("sets Transfer-Encoding: chunked on the CSV response so intermediaries do not buffer the stream", async () => {

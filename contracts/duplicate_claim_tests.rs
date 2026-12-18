@@ -140,6 +140,25 @@ fn repeated_claim_is_rejected_deterministically() {
 }
 
 #[test]
+fn claimable_amount_unchanged_after_duplicate_deposit_epoch_claim_attempt() {
+    let f = setup();
+    fund_and_deposit(&f, DEPOSIT);
+
+    let before = f.client.get_claimable(&f.project_id, &f.alice);
+    f.client.claim(&f.project_id, &f.alice);
+    let after_claim = f.client.get_claimable(&f.project_id, &f.alice);
+
+    // duplicate claim in same epoch must not increase claimed entitlement
+    let _ = f.client.try_claim(&f.project_id, &f.alice);
+    let after_duplicate = f.client.get_claimable(&f.project_id, &f.alice);
+
+    assert_eq!(before.claimable, DEPOSIT * ALICE_BPS as i128 / 10_000);
+    assert_eq!(after_claim.claimed, before.claimable);
+    assert_eq!(after_duplicate.claimed, after_claim.claimed);
+    assert_eq!(after_duplicate.claimable, 0);
+}
+
+#[test]
 fn rejected_duplicate_claim_leaves_state_unchanged() {
     let f = setup();
     fund_and_deposit(&f, DEPOSIT);

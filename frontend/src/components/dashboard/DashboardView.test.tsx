@@ -216,6 +216,13 @@ describe("DashboardView explorer links", () => {
 });
 
 
+describe("dashboard no-project state", () => {
+  it("renders one clear create-project prompt", () => {
+    render(<DashboardView {...(buildBaseProps({ dashboardData: [], isLoadingDashboard: false }) as never)} />);
+
+    const createButtons = screen.getAllByRole("button", { name: /create project/i });
+    expect(createButtons).toHaveLength(1);
+    expect(screen.getByText(/no projects yet/i)).toBeInTheDocument();
 describe("ManageSplitView locked project controls", () => {
   it("shows disabled controls and an explanation when project is locked", () => {
     const props: any = {

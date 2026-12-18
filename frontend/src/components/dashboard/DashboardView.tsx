@@ -72,6 +72,7 @@ interface DashboardViewProps {
    * link (#1331).
    */
   getExplorerUrl: (hash: string, network: string | null) => string | null;
+  isDashboardStale?: boolean;
 }
 
 export function DashboardView({
@@ -116,6 +117,7 @@ export function DashboardView({
   onConfirmRecovery,
   lastRecoveryTxHash,
   getExplorerUrl,
+  isDashboardStale = false,
 }: DashboardViewProps) {
   // ── Idempotency stats polling ────────────────────────────────────────────
   const [idempotencyStats, setIdempotencyStats] =
@@ -142,6 +144,13 @@ export function DashboardView({
 
   return (
     <div className="space-y-10 animate-in fade-in duration-700">
+      {isDashboardStale && (
+        <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
+            Stale data - showing cached content
+          </p>
+        </div>
+      )}
       <div className="grid gap-6 md:grid-cols-3">
         {isLoadingDashboard ? (
           Array(3)
@@ -182,6 +191,19 @@ export function DashboardView({
           </>
         )}
       </div>
+
+      {!isLoadingDashboard && dashboardData.length === 0 && (
+        <div className="glass-card rounded-[2.5rem] p-10 text-center space-y-4">
+          <p className="text-muted text-sm font-medium">No projects yet.</p>
+          <button
+            type="button"
+            onClick={() => setActiveTab("create")}
+            className="premium-button inline-flex items-center gap-2 rounded-2xl bg-greenMid px-6 py-3 text-xs font-bold uppercase tracking-widest text-white"
+          >
+            Create Project
+          </button>
+        </div>
+      )}
 
       {wallet.connected && isContractAdmin && tokenAllowlist && (
         isLoadingDashboard ? (

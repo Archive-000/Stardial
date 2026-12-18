@@ -114,7 +114,22 @@ describe("EmptyState", () => {
     );
   });
 
-  it("supports custom overrride title and description without affecting tests asserting defaults", () => {
+  it("renders the default title for every variant", () => {
+    const { rerender } = render(<EmptyState variant="no-projects" />);
+    expect(screen.getByTestId("empty-state-title")).toHaveTextContent("No projects found");
+
+    rerender(<EmptyState variant="wallet-disconnected" />);
+    expect(screen.getByTestId("empty-state-title")).toHaveTextContent(
+      "Connect your wallet to view projects",
+    );
+
+    rerender(<EmptyState variant="loading-failure" />);
+    expect(screen.getByTestId("empty-state-title")).toHaveTextContent(
+      "Could not load projects",
+    );
+  });
+
+  it("supports custom override title and description without affecting tests asserting defaults", () => {
     render(
       <EmptyState
         variant="no-projects"

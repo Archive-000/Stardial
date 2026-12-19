@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Keypair } from "@stellar/stellar-sdk";
 import { errorHandler, notFoundHandler } from "../error.js";
 import { requestIdMiddleware } from "../request-id.js";
-import { validateRequest } from "../validate.js";
+import { requireJsonObjectBody, validateRequest } from "../validate.js";
 import { withResponseValidation } from "../validateResponse.js";
 import { authJwtMiddleware } from "../auth-jwt.js";
 import { requirePaymentsAdminAccess, enforcePaymentsAdminWriteEnabled } from "../payments-admin.js";
@@ -25,6 +25,7 @@ function createApp(withRequestId = true) {
   const app = express();
   if (withRequestId) app.use(requestIdMiddleware);
   app.use(express.json());
+  app.use(requireJsonObjectBody);
   app.post("/validation/middleware", validateRequest({ body: payloadSchema }), (_req, res) =>
     res.json({ ok: true })
   );
@@ -85,6 +86,30 @@ describe("Issue #2: common API error contract", () => {
     expectEnvelope(middleware, "validation_error");
     expect(middleware.body).toEqual(route.body);
     expect(middleware.body.details.fieldErrors.name).toBeDefined();
+  });
+
+  it("echoes supplied or generated request IDs for validation errors without request-ID middleware", async () => {
+    const app = createApp(false);
+    const suppliedId = "validation-without-request-id-middleware";
+    const schemaError = await request(app)
+      .post("/validation/middleware")
+      .set("X-Request-ID", suppliedId)
+      .send({})
+      .expect(400);
+    expectEnvelope(schemaError, "validation_error");
+    expect(schemaError.body.requestId).toBe(suppliedId);
+
+    const generatedId = await request(app).post("/validation/middleware").send({}).expect(400);
+    expectEnvelope(generatedId, "validation_error");
+    expect(generatedId.body.requestId).not.toBe(suppliedId);
+
+    const bodyShapeError = await request(app)
+      .post("/validation/middleware")
+      .set("X-Correlation-ID", suppliedId)
+      .send([])
+      .expect(400);
+    expectEnvelope(bodyShapeError, "validation_error");
+    expect(bodyShapeError.body.requestId).toBe(suppliedId);
   });
 
   it.each([true, false])(

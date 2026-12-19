@@ -36,6 +36,26 @@ describe("LoadingBar", () => {
     vi.restoreAllMocks();
   });
 
+  it("announces loading to assistive technology while a request is active", () => {
+    const { getByRole } = render(<LoadingBar />);
+    const status = getByRole("status");
+
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(status).toBeEmptyDOMElement();
+
+    act(() => {
+      reportLoadingFlags({ ...idleFlags, isFetchingProject: true });
+    });
+
+    expect(status).toHaveTextContent("Loading…");
+
+    act(() => {
+      reportLoadingFlags(idleFlags);
+    });
+
+    expect(status).toBeEmptyDOMElement();
+  });
+
   it("starts NProgress as soon as any loading flag turns on", () => {
     const startSpy = vi.spyOn(NProgress, "start");
     render(<LoadingBar />);

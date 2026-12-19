@@ -57,4 +57,15 @@ describe("Request context propagation", () => {
     expect(observedId).toBeTruthy();
     expect(res.headers["x-request-id"]).toBe(observedId);
   });
+
+  it("generates a correlation id when none is provided (API-020)", async () => {
+    const app = express();
+    app.use(requestIdMiddleware);
+    app.get("/test", (_req, res) => res.json({ ok: true }));
+
+    const res = await request(app).get("/test").expect(200);
+
+    expect(res.headers["x-correlation-id"]).toBeTruthy();
+    expect(res.headers["x-correlation-id"]).toBe(res.headers["x-request-id"]);
+  });
 });

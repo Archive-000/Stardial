@@ -170,6 +170,16 @@ describe("correlation ids in auth responses", () => {
     expect(res.body.requestId).toBe("corr-logout");
   });
 
+  it("echoes a supplied X-Correlation-Id on a successful response (API-019)", async () => {
+    const res = await request(createApp())
+      .post("/auth/logout")
+      .set("Authorization", `Bearer ${signToken(WALLET, 0)}`)
+      .set("x-correlation-id", "corr-xcid-logout");
+    expect(res.status).toBe(200);
+    expect(res.headers["x-correlation-id"]).toBe("corr-xcid-logout");
+    expect(res.headers["x-request-id"]).toBe("corr-xcid-logout");
+  });
+
   it("is in the header of every email-flow response and the body of its errors, including the no-account path", async () => {
     findOneMock.mockResolvedValue(null);
     const app = createApp();

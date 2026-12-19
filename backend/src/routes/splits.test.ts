@@ -1663,6 +1663,20 @@ describe("POST /splits idempotency (Issue #888)", () => {
 
     expect(prepareTransactionMock).toHaveBeenCalledTimes(2);
   });
+
+  it("remains compatible with mutation requests that omit the key entirely (API-018)", async () => {
+    mockSuccessfulBuild();
+    const app = createApp();
+
+    const res = await request(app)
+      .post("/splits")
+      .send(buildCreatePayload({ projectId: "idem_missing_key" }))
+      .expect(200);
+
+    expect(res.body.xdr).toBe("XDR_IDEMPOTENT");
+    expect(res.headers["idempotency-status"]).toBeUndefined();
+    expect(res.headers["idempotency-replayed"]).toBeUndefined();
+  });
 });
 
 describe("split mutation rate limiting", () => {

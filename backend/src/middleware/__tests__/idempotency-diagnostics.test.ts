@@ -112,4 +112,20 @@ describe("idempotency outcome diagnostics (Issue #1248)", () => {
       error: "idempotency_key_conflict",
     });
   });
+
+  it("does not replay the original response once the key has expired (API-017)", async () => {
+    let now = 0;
+    store = new IdempotencyStore(1000, () => now);
+    const app = createApp();
+
+    const first = await send(app, { amount: 100 }).expect(201);
+    expect(first.headers["idempotency-status"]).toBe("stored");
+
+    now += 1001; // past the store's TTL
+
+    const afterExpiry = await send(app, { amount: 100 }).expect(201);
+    expect(afterExpiry.headers["idempotency-status"]).toBe("stored");
+    expect(afterExpiry.headers["idempotency-replayed"]).toBeUndefined();
+    expect(handler).toHaveBeenCalledTimes(2);
+  });
 });

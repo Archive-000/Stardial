@@ -117,6 +117,23 @@ fn token_balance(f: &Fixture, who: &Address) -> i128 {
 }
 
 #[test]
+fn pause_distributions_rejects_non_admin() {
+    let f = fully_distributed_then_paused();
+    f.client.unpause_distributions(&f.admin);
+    assert!(!f.client.is_distributions_paused());
+
+    let attacker = Address::generate(&f.env);
+    assert_eq!(
+        f.client.try_pause_distributions(&attacker),
+        Err(Ok(SplitError::Unauthorized))
+    );
+    assert!(
+        !f.client.is_distributions_paused(),
+        "an unauthorized pause must not change pause state"
+    );
+}
+
+#[test]
 fn claim_after_distributions_are_paused_is_rejected() {
     let f = fully_distributed_then_paused();
     // deposit funds while paused so there is something to claim after unpause context;

@@ -82,6 +82,10 @@ pub enum SplitError {
     // Administrative Errors
     // ---------------------------------------------------------------------
     /// The contract administrator has not been configured.
+    ///
+    /// Admin-gated entry points return this error until the administrator is
+    /// initialized with `set_admin`. The operation can be retried once an
+    /// administrator is configured; no other state change is required.
     AdminNotSet = 13,
 
     /// Distribution operations are currently paused by the administrator.

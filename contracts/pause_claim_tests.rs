@@ -117,6 +117,18 @@ fn token_balance(f: &Fixture, who: &Address) -> i128 {
 }
 
 #[test]
+fn is_distributions_paused_defaults_to_false() {
+    let env = Env::default();
+    let contract_id = env.register_contract(None, StardialContract);
+    let client = StardialContractClient::new(&env, &contract_id);
+
+    assert!(
+        !client.is_distributions_paused(),
+        "fresh contract state must not report distributions as paused"
+    );
+}
+
+#[test]
 fn claim_after_distributions_are_paused_is_rejected() {
     let f = fully_distributed_then_paused();
     // deposit funds while paused so there is something to claim after unpause context;

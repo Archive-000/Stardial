@@ -384,6 +384,18 @@ fn test_admin_gated_operations_reject_unauthorized_callers() {
     }
 }
 
+#[test]
+fn test_get_admin_returns_none_before_initialization() {
+    let env = Env::default();
+    let client = make_client(&env);
+
+    assert_eq!(
+        client.get_admin(),
+        None,
+        "a fresh contract has no configured administrator"
+    );
+}
+
 // -----------------------------------------------------------------------------
 // 4. Collaborator-gated claim
 // -----------------------------------------------------------------------------

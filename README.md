@@ -544,5 +544,3 @@ See `CONTRIBUTING.md`, `docs/architecture.md`, and `docs/SECURITY_MODEL.md`.
 MIT, 2026 Stardial Contributors
 
 ---
-
-*Built on Stellar. Powered by Soroban. Money for every phone.*

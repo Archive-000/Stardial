@@ -117,14 +117,19 @@ fn token_balance(f: &Fixture, who: &Address) -> i128 {
 }
 
 #[test]
-fn is_distributions_paused_defaults_to_false() {
-    let env = Env::default();
-    let contract_id = env.register_contract(None, StardialContract);
-    let client = StardialContractClient::new(&env, &contract_id);
+fn pause_distributions_rejects_non_admin() {
+    let f = fully_distributed_then_paused();
+    f.client.unpause_distributions(&f.admin);
+    assert!(!f.client.is_distributions_paused());
 
+    let attacker = Address::generate(&f.env);
+    assert_eq!(
+        f.client.try_pause_distributions(&attacker),
+        Err(Ok(SplitError::Unauthorized))
+    );
     assert!(
-        !client.is_distributions_paused(),
-        "fresh contract state must not report distributions as paused"
+        !f.client.is_distributions_paused(),
+        "an unauthorized pause must not change pause state"
     );
 }
 

@@ -537,6 +537,10 @@ fn test_set_admin_rejects_unauthorized_rotation() {
         demands_set_admin(&original_admin),
         "first set must demand the proposed admin's authorization"
     );
+    assert!(
+        !demands_set_admin(&attacker),
+        "the nominee must not satisfy the authorization requirement"
+    );
 
     // An "attacker nomination": the attacker is the address being installed,
     // but the *stored* admin is still the only authorizer the contract

@@ -62,22 +62,27 @@ export function LoadingBar() {
   }, [loading]);
 
   return (
-    <style>{`
-      #nprogress {
-        pointer-events: none;
-      }
+    <>
+      <style>{`
+        #nprogress {
+          pointer-events: none;
+        }
 
-      #nprogress .bar {
-        background: var(--brand-accent) !important;
-        height: 2px;
-        z-index: 9999;
-      }
+        #nprogress .bar {
+          background: var(--brand-accent) !important;
+          height: 2px;
+          z-index: 9999;
+        }
 
-      #nprogress .peg {
-        box-shadow:
-          0 0 10px var(--brand-accent),
-          0 0 5px var(--brand-accent) !important;
-      }
-    `}</style>
+        #nprogress .peg {
+          box-shadow:
+            0 0 10px var(--brand-accent),
+            0 0 5px var(--brand-accent) !important;
+        }
+      `}</style>
+      <span role="status" aria-live="polite" className="sr-only">
+        {loading ? "Loading…" : ""}
+      </span>
+    </>
   );
 }

@@ -85,3 +85,30 @@ describe("OpenAPI specification", () => {
     expect(generatedJson).toBe(committedJson);
   });
 });
+
+  it("documents the admin status route method and response schema (API-036)", () => {
+    const spec = generateOpenApi();
+    const statusGet = spec.paths?.["/splits/admin/status"]?.get as
+      | {
+          tags?: string[];
+          responses?: Record<
+            string,
+            {
+              description?: string;
+              content?: Record<string, { schema?: Record<string, unknown> }>;
+            }
+          >;
+        }
+      | undefined;
+
+    expect(statusGet).toBeDefined();
+    expect(statusGet?.tags).toContain("Admin");
+
+    const success = statusGet?.responses?.["200"];
+    expect(success).toBeDefined();
+    expect(success?.description).toMatch(/status/i);
+    expect(success?.content?.["application/json"]?.schema).toEqual({
+      $ref: "#/components/schemas/AdminStatusResponse",
+    });
+  });
+

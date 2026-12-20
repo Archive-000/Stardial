@@ -145,3 +145,17 @@ describe("Modal accessibility", () => {
     fireEvent.keyDown(document, { key: "Escape" });
   });
 });
+
+  it("close control has an accessible name (WEB-004)", async () => {
+    const user = userEvent.setup();
+    render(<ModalHarness />);
+
+    await user.click(screen.getByText("Open Dialog"));
+
+    // Accessible name via visible text and explicit aria-label.
+    const closeByRole = screen.getByRole("button", { name: /^close$/i });
+    expect(closeByRole).toBeInTheDocument();
+    expect(closeByRole).toHaveAccessibleName(/close/i);
+    expect(closeByRole).toHaveAttribute("aria-label", "Close");
+  });
+

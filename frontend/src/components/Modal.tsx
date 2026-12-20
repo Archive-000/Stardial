@@ -109,7 +109,12 @@ export default function Modal({
 
         <div className="modal-body">{children}</div>
 
-        <button type="button" className="modal-close" onClick={onClose}>
+        <button
+          type="button"
+          className="modal-close"
+          onClick={onClose}
+          aria-label="Close"
+        >
           Close
         </button>
       </div>

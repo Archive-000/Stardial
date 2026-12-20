@@ -70,6 +70,22 @@ usersRouter.post("/register", async (req: Request, res: Response, next: NextFunc
       });
     }
 
+    // Email is the login identifier for email+password auth, so two live
+    // accounts must never share one. Matches the login lookup, which ignores
+    // soft-deleted accounts.
+    if (email) {
+      const emailExists = await userRepository.exists({
+        where: { email, deletedAt: IsNull() },
+      });
+
+      if (emailExists) {
+        return sendErrorResponse(res, 409, {
+          error: "conflict",
+          message: "Email address already registered.",
+        });
+      }
+    }
+
     // Hash the password before entering the transaction so the transaction
     // is as short as possible (bcrypt is intentionally slow).
     const passwordHash = password ? await hashPassword(password) : null;

@@ -80,6 +80,21 @@ describe("getPreferences", () => {
     });
   });
 
+  it("exposes the documented defaults for a wallet with no stored preferences", async () => {
+    // Defaults (#1307): every category enabled; security and payment mandatory.
+    findPreferencesMock.mockResolvedValue([]);
+
+    const preferences = await getPreferences(WALLET);
+
+    expect(preferences).toEqual([
+      { category: "security", enabled: true, mandatory: true },
+      { category: "payment", enabled: true, mandatory: true },
+      { category: "project_activity", enabled: true, mandatory: false },
+      { category: "participant_activity", enabled: true, mandatory: false },
+      { category: "marketing", enabled: true, mandatory: false },
+    ]);
+  });
+
   it("rejects an empty wallet rather than querying for every row", async () => {
     await expect(getPreferences("   ")).rejects.toThrow(/wallet/);
   });
@@ -124,6 +139,38 @@ describe("updatePreferences", () => {
 
     expect(result).toHaveLength(PREFERENCE_CATEGORIES.length);
     expect(result.find((p) => p.category === "marketing")?.enabled).toBe(false);
+  });
+
+  it("leaves unspecified categories unchanged on a partial update", async () => {
+    // project_activity was already off; participant_activity never stored.
+    findPreferencesMock.mockResolvedValue([
+      stored("project_activity", false),
+      stored("marketing", false),
+    ]);
+
+    const result = await updatePreferences(WALLET, [
+      { category: "marketing", enabled: false },
+    ]);
+
+    // Only the specified category is written.
+    expect(upsertPreferencesMock).toHaveBeenCalledTimes(1);
+    expect(upsertPreferencesMock.mock.calls[0][0]).toMatchObject({
+      wallet: WALLET,
+      category: "marketing",
+      enabled: false,
+    });
+
+    // Every other category keeps its prior value.
+    const byCategory = Object.fromEntries(
+      result.map((p) => [p.category, p.enabled]),
+    );
+    expect(byCategory).toEqual({
+      security: true,
+      payment: true,
+      project_activity: false,
+      participant_activity: true,
+      marketing: false,
+    });
   });
 });
 

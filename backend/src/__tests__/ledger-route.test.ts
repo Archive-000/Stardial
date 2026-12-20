@@ -50,4 +50,15 @@ describe("Ledger Route", () => {
 
     expect(response.status).toBe(400);
   });
+
+  it("returns 404, not 500, for an unknown ledger block", async () => {
+    const app = createApp();
+    const response = await request(app).get(
+      "/api/ledger/blocks/99999999-9999-4999-8999-999999999999",
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.body.error).toBe("not_found");
+    expect(getLedgerBlocksMock).not.toHaveBeenCalled();
+  });
 });

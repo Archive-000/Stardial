@@ -1684,3 +1684,15 @@ impl StardialContract {
         Ok(total)
     }
 }
+
+#[cfg(test)]
+mod project_ttl_constant_tests {
+    use super::{PROJECT_TTL_BUMP_LEDGERS, PROJECT_TTL_THRESHOLD_LEDGERS};
+
+    #[test]
+    fn project_ttl_constants_are_the_single_source_of_truth() {
+        assert_eq!(PROJECT_TTL_THRESHOLD_LEDGERS, 50_000);
+        assert_eq!(PROJECT_TTL_BUMP_LEDGERS, 100_000);
+        assert!(PROJECT_TTL_BUMP_LEDGERS > PROJECT_TTL_THRESHOLD_LEDGERS);
+    }
+}

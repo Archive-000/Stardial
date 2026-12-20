@@ -109,14 +109,25 @@ describe("API versioning strategy", () => {
       expect(res.body.details.requested).toBe("2.0.0");
     });
 
-    it("rejects conflicting X-API-Version and Accept-Version headers", async () => {
+    it("rejects conflicting X-API-Version and Accept-Version headers with the standard error shape", async () => {
       const res = await request(app)
         .get("/v1/health/live")
         .set("X-API-Version", "v1")
         .set("Accept-Version", "v2");
 
       expect(res.status).toBe(400);
-      expect(res.body.code).toBe("UNSUPPORTED_API_VERSION");
+      expect(res.body).toMatchObject({
+        error: "unsupported_api_version",
+        code: "UNSUPPORTED_API_VERSION",
+        message: expect.any(String),
+        details: {
+          requested: "v2",
+          supported: [...SUPPORTED_API_MAJOR_VERSIONS],
+          current: API_SEMANTIC_VERSION,
+        },
+      });
+      expect(typeof res.body.requestId).toBe("string");
+      expect(res.headers["api-version"]).toBe(API_SEMANTIC_VERSION);
     });
   });
 });

@@ -36,9 +36,12 @@ afterAll(async () => {
   });
 });
 
-function openSseConnection(path: string): Promise<{ res: http.IncomingMessage; req: http.ClientRequest }> {
+function openSseConnection(
+  path: string,
+  headers: http.OutgoingHttpHeaders = {},
+): Promise<{ res: http.IncomingMessage; req: http.ClientRequest }> {
   return new Promise((resolve, reject) => {
-    const req = http.get(`${baseUrl}${path}`, (res) => {
+    const req = http.get(`${baseUrl}${path}`, { headers }, (res) => {
       resolve({ res, req });
     });
 
@@ -52,6 +55,22 @@ describe("SSE /events route", () => {
     expect(res.statusCode).toBe(200);
     expect(res.headers["content-type"]).toMatch(/text\/event-stream/);
     expect(res.headers["cache-control"]).toContain("no-cache");
+    req.destroy();
+  });
+
+  it("keeps SSE responses uncompressed and connection-safe when gzip is accepted", async () => {
+    const { res, req } = await openSseConnection("/events?txHash=compression-opt-out", {
+      "Accept-Encoding": "gzip",
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toMatch(/text\/event-stream/);
+    expect(res.headers["content-encoding"]).toBeUndefined();
+    expect(res.headers["cache-control"]).toMatch(/no-transform/);
+    expect(res.headers["connection"]).toBe("keep-alive");
+    expect(res.headers["x-accel-buffering"]).toBe("no");
+    expect(req.destroyed).toBe(false);
+
     req.destroy();
   });
 

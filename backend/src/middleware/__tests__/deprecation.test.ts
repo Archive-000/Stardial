@@ -113,9 +113,12 @@ describe("Issue #1459: deprecation response headers", () => {
       app.use("/health", healthRouter);
 
       const res = await request(app).get("/health");
+      const expected = buildDeprecationHeaders(API_DEPRECATIONS["health-alias"]);
 
-      expect(res.headers["deprecation"]).toBeTruthy();
-      expect(res.headers["sunset"]).toBeTruthy();
+      expect(res.status).toBe(200);
+      expect(res.headers["deprecation"]).toBe(expected.Deprecation);
+      expect(res.headers["sunset"]).toBe(expected.Sunset);
+      expect(res.headers["link"]).toBe(expected.Link);
       expect(res.headers["link"]).toBe('</health/ready>; rel="deprecation"');
     });
   });

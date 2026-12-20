@@ -43,6 +43,35 @@ describe("OpenAPI specification", () => {
     ).resolves.toBeDefined();
   });
 
+  it("documents the claim route success and validation responses", () => {
+    const spec = generateOpenApi();
+    const claimPost = spec.paths?.["/splits/{projectId}/claim"]?.post as unknown as
+      | {
+          responses?: Record<
+            string,
+            {
+              description?: string;
+              content?: Record<string, { schema?: Record<string, unknown> }>;
+            }
+          >;
+        }
+      | undefined;
+
+    expect(claimPost).toBeDefined();
+
+    const success = claimPost?.responses?.["200"];
+    expect(success?.description).toBe("Unsigned transaction XDR");
+    expect(success?.content?.["application/json"]?.schema).toEqual({
+      $ref: "#/components/schemas/XdrResponse",
+    });
+
+    const validation = claimPost?.responses?.["400"];
+    expect(validation?.description).toBe("Validation error");
+    expect(validation?.content?.["application/json"]?.schema).toEqual({
+      $ref: "#/components/schemas/ApiError",
+    });
+  });
+
   it("matches the committed docs/openapi.yaml (run `cd backend && npm run generate:openapi` if this fails)", () => {
     const generated = yaml.stringify(generateOpenApi()).replace(/\r\n/g, "\n");
     const committed = readFileSync(committedSpecPath, "utf8").replace(/\r\n/g, "\n");

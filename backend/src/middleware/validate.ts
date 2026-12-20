@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import type { RequestHandler } from "express";
 import { ZodError, type ZodTypeAny } from "zod";
 import { AppError, ErrorCode, ErrorType } from "../lib/errors.js";
+import { sanitizeInboundRequestId } from "./request-id.js";
 
 interface ValidationSchemas {
   body?: ZodTypeAny;
@@ -34,6 +36,16 @@ function clientSafeValidationError(error: ZodError): ZodError {
 /** Methods whose requests may carry a body that must satisfy a schema. */
 const BODY_METHODS = new Set(["POST", "PUT", "PATCH"]);
 
+function ensureValidationRequestId(
+  req: Parameters<RequestHandler>[0],
+  res: Parameters<RequestHandler>[1]
+): void {
+  res.locals.requestId ??=
+    sanitizeInboundRequestId(req.header("x-request-id")) ??
+    sanitizeInboundRequestId(req.header("x-correlation-id")) ??
+    randomUUID();
+}
+
 /** A request body is expected to be a JSON object, never an array or a scalar. */
 export function isJsonObjectBody(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -56,10 +68,11 @@ export function invalidBodyShapeError(): AppError {
  * A request with no body (`req.body` undefined) is left to the route schema,
  * which reports the missing required fields.
  */
-export const requireJsonObjectBody: RequestHandler = (req, _res, next) => {
+export const requireJsonObjectBody: RequestHandler = (req, res, next) => {
   if (!BODY_METHODS.has(req.method)) return next();
   const body = req.body;
   if (body === undefined || isJsonObjectBody(body)) return next();
+  ensureValidationRequestId(req, res);
   return next(invalidBodyShapeError());
 };
 
@@ -94,6 +107,7 @@ export function validateRequest(schemas: ValidationSchemas): RequestHandler {
       }
       next();
     } catch (error) {
+      ensureValidationRequestId(req, res);
       next(error instanceof ZodError ? clientSafeValidationError(error) : error);
     }
   };

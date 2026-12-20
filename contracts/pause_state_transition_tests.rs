@@ -322,3 +322,19 @@ fn unauthenticated_pause_rejected_for_non_admin() {
     );
     assert!(!f.client.is_distributions_paused());
 }
+
+#[test]
+fn unauthenticated_unpause_rejected_for_non_admin() {
+    let f = setup();
+    f.client.pause_distributions(&f.admin);
+
+    let mallory = Address::generate(&f.env);
+    assert_eq!(
+        f.client.try_unpause_distributions(&mallory),
+        Err(Ok(SplitError::Unauthorized))
+    );
+    assert!(
+        f.client.is_distributions_paused(),
+        "an unauthorized unpause must leave distributions paused"
+    );
+}

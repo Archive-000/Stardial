@@ -1,5 +1,6 @@
 import express from "express";
 import request from "supertest";
+import { IsNull } from "typeorm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { errorHandler, notFoundHandler } from "../middleware/error.js";
@@ -516,9 +517,9 @@ describe("Soft delete (#1333)", () => {
   describe("lookups exclude soft-deleted accounts", () => {
     const walletAddress = "GCNSJNUEJLYRS7FXIWVDUABVBP5PQHCWW6M7IQIBA66C5LCY2RAZ5LBI";
 
-    it("POST /users/login returns a generic 401 for a soft-deleted wallet", async () => {
-      // The route filters by deletedAt: IsNull(); a soft-deleted user is
-      // therefore never returned to it, which this simulates directly.
+    it("POST /users/login excludes soft-deleted wallets from the lookup and returns 401", async () => {
+      // The route must filter by deletedAt: IsNull(); a soft-deleted user is
+      // therefore never returned to it.
       findOneMock.mockResolvedValue(null);
 
       const app = createApp();
@@ -526,6 +527,24 @@ describe("Soft delete (#1333)", () => {
         .post("/users/login")
         .send({ walletAddress })
         .expect(401);
+
+      expect(findOneMock).toHaveBeenCalledWith({
+        where: { walletAddress, deletedAt: IsNull() }
+      });
+    });
+
+    it("POST /users/login excludes soft-deleted emails from the password lookup and returns 401", async () => {
+      findOneMock.mockResolvedValue(null);
+
+      const app = createApp();
+      await request(app)
+        .post("/users/login")
+        .send({ email: "deleted@example.com", password: "secret-password" })
+        .expect(401);
+
+      expect(findOneMock).toHaveBeenCalledWith({
+        where: { email: "deleted@example.com", deletedAt: IsNull() }
+      });
     });
 
     it("GET /users/:walletAddress 404s for a soft-deleted wallet", async () => {

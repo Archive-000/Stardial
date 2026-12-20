@@ -149,6 +149,25 @@ describe("User Registration API", () => {
       expect(response.body.error).toBeDefined();
     });
 
+    it("should reject duplicate email with 409 conflict", async () => {
+      // Wallet is new; only the email is already taken.
+      existsMock.mockImplementation(async ({ where }: { where: Record<string, unknown> }) =>
+        where.email === "taken@example.com"
+      );
+      const app = createApp();
+
+      const response = await request(app)
+        .post("/users/register")
+        .send({
+          walletAddress: "GBIRMAYQUTHQC762ZTJTNXWDSHSDGN64ZXPXJ6XRLWJCAF6TS4Z7J7IO",
+          email: "taken@example.com"
+        });
+
+      expect(response.status).toBe(409);
+      expect(response.body.error).toBe("conflict");
+      expect(saveMock).not.toHaveBeenCalled();
+    });
+
     it("should reject invalid wallet address format", async () => {
       const app = createApp();
 

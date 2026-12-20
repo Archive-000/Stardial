@@ -261,6 +261,12 @@ fn non_collaborator_still_reports_not_a_collaborator() {
 }
 
 #[test]
+fn already_claimed_error_code_is_stable() {
+    // AlreadyClaimed is exposed as code 22 on-chain and must not drift.
+    assert_eq!(SplitError::AlreadyClaimed.code(), 22);
+}
+
+#[test]
 fn duplicate_claim_guard_is_independent_of_pause_state() {
     let f = setup();
     fund_and_deposit(&f, DEPOSIT);

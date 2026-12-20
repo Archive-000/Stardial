@@ -5008,6 +5008,12 @@ fn test_toomany_collaborators_error_code_is_stable() {
     assert_eq!(SplitError::TooFewCollaborators.code(), 5);
 }
 
+#[test]
+fn test_arithmetic_overflow_error_code_is_stable() {
+    // ArithmeticOverflow is exposed as code 14 on-chain and must not drift.
+    assert_eq!(SplitError::ArithmeticOverflow.code(), 14);
+}
+
 // ============================================================
 //  ISSUE 1121: COLLABORATOR ALIAS MAXIMUM LENGTH REGRESSION TESTS
 // ============================================================

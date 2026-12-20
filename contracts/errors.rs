@@ -85,6 +85,11 @@ pub enum SplitError {
     AdminNotSet = 13,
 
     /// Distribution operations are currently paused by the administrator.
+    ///
+    /// The pause is reversible: the configured administrator resumes
+    /// operations with `unpause_distributions`, after which the failed
+    /// distribution or claim can be retried. Read-only queries and deposits
+    /// remain available while distributions are paused.
     DistributionsPaused = 16,
 
     // ---------------------------------------------------------------------

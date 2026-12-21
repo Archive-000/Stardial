@@ -416,6 +416,47 @@ describe("User Registration API", () => {
       expect(response.body.role).toBe("customer");
     });
 
+    it("should serialize only public fields and exclude internal fields", async () => {
+      const walletAddress = "GCNSJNUEJLYRS7FXIWVDUABVBP5PQHCWW6M7IQIBA66C5LCY2RAZ5LBI";
+      findOneMock.mockResolvedValue({
+        id: "44444444-4444-4444-8444-444444444444",
+        walletAddress,
+        email: "me@test.com",
+        alias: "MeUser",
+        role: "customer",
+        isActive: true,
+        passwordHash: "$2b$10$abcdefghijklmnopqrstuuJ0123456789012345678901234567890",
+        sessionVersion: 7,
+        deletedAt: null,
+        emailVerifiedAt: new Date("2026-04-28T12:00:00.000Z"),
+        createdAt: NOW,
+        updatedAt: NOW
+      });
+
+      const app = createApp();
+      const token = signToken(walletAddress);
+      const response = await request(app)
+        .get("/users/me")
+        .set("Authorization", `Bearer ${token}`)
+        .expect(200);
+
+      expect(response.body).toEqual({
+        id: "44444444-4444-4444-8444-444444444444",
+        walletAddress,
+        email: "me@test.com",
+        alias: "MeUser",
+        role: "customer",
+        isActive: true,
+        createdAt: NOW.toISOString(),
+        updatedAt: NOW.toISOString()
+      });
+      expect(response.body).not.toHaveProperty("passwordHash");
+      expect(response.body).not.toHaveProperty("sessionVersion");
+      expect(response.body).not.toHaveProperty("deletedAt");
+      expect(response.body).not.toHaveProperty("emailVerifiedAt");
+      expect(JSON.stringify(response.body)).not.toContain("$2b$");
+    });
+
     it("should return 401 when no auth token is provided", async () => {
       const app = createApp();
       const response = await request(app)

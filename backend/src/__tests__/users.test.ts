@@ -274,6 +274,29 @@ describe("User Registration API", () => {
       expect(response.status).toBe(401);
     });
 
+    it("should return 401 when a password-protected account omits the password", async () => {
+      const walletAddress = "GCNSJNUEJLYRS7FXIWVDUABVBP5PQHCWW6M7IQIBA66C5LCY2RAZ5LBI";
+      findOneMock.mockResolvedValue({
+        id: "22222222-2222-4222-8222-222222222222",
+        walletAddress,
+        email: "test@example.com",
+        alias: "ProtectedUser",
+        role: "driver",
+        isActive: true,
+        passwordHash: "$2b$10$abcdefghijklmnopqrstuvABCDEFGHIJKLMNOPQRSTUVWXYZ01234",
+        createdAt: NOW,
+        updatedAt: NOW
+      });
+      const app = createApp();
+
+      const response = await request(app)
+        .post("/users/login")
+        .send({ walletAddress });
+
+      expect(response.status).toBe(401);
+      expect(response.body).not.toHaveProperty("token");
+    });
+
     it("should reject invalid wallet address format", async () => {
       const app = createApp();
 
